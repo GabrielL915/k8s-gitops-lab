@@ -39,6 +39,7 @@ class ArchitectureRulesTest {
                 ArchitectureRules::dependenciesArriveByConstructor,
                 "api.CrudController",
                 "api.LinkController",
+                "api.LinkSearchController",
                 "service.LinkService");
     }
 
@@ -49,7 +50,11 @@ class ArchitectureRulesTest {
 
     @Test
     void exceptionTextStaysInside() {
-        assertRule(ArchitectureRules::exceptionTextStaysInside, "api.LinkExceptionHandler", "api.LinkExceptionMapper");
+        assertRule(
+                ArchitectureRules::exceptionTextStaysInside,
+                "api.LinkExceptionHandler",
+                "api.LinkExceptionMapper",
+                "api.LinkExceptionPrinter");
     }
 
     private static void assertRule(Function<ArchitectureRules, ArchRule> rule, String... offenders) {

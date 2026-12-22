@@ -6,10 +6,13 @@ import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.nam
 import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_USE_FIELD_INJECTION;
 
 import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.CompositeArchRule;
+import org.springframework.beans.factory.annotation.Autowired;
 
 final class ArchitectureRules {
 
@@ -59,9 +62,10 @@ final class ArchitectureRules {
     }
 
     ArchRule dependenciesArriveByConstructor() {
-        return NO_CLASSES_SHOULD_USE_FIELD_INJECTION.as(
-                "Sem injeção em campo. Receba a dependência pelo construtor e guarde em um campo `private final`. "
-                        + "`@Value` vai no parâmetro do construtor.");
+        return CompositeArchRule.of(NO_CLASSES_SHOULD_USE_FIELD_INJECTION)
+                .and(noMethods().should().beAnnotatedWith(Autowired.class))
+                .as("Sem injeção em campo nem em setter. Receba a dependência pelo construtor e guarde em um campo "
+                        + "`private final`. `@Value` vai no parâmetro do construtor.");
     }
 
     ArchRule dtosAreRecords() {
@@ -80,7 +84,7 @@ final class ArchitectureRules {
                 .resideInAPackage(api)
                 .should()
                 .accessTargetWhere(target(owner(assignableTo(Throwable.class)))
-                        .and(target(nameMatching("getMessage|getLocalizedMessage"))))
+                        .and(target(nameMatching("getMessage|getLocalizedMessage|toString"))))
                 .as("O texto da exceção não vai para o cliente, porque pode expor SQL e nomes internos. "
                         + "O handler em `api` devolve um `ProblemDetail` com texto escrito para quem chama. "
                         + "Para registrar a falha, passe a exceção inteira ao logger.");

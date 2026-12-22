@@ -43,8 +43,7 @@ As de arquitetura ficam em `ArchitectureRules`. Regra nova entra com um exemplo 
 Confira no review:
 
 - `ResponseEntity.ok(service.find(id))` passa mesmo quando `find` devolve uma entidade. Caso de uso devolve record de `service.dto`.
-- `exception.toString()` também carrega o texto da exceção. O handler escreve o próprio texto.
-- Injeção por setter passa. Use o construtor.
+- `"" + exception` e `String.valueOf(exception)` passam e também carregam o texto da exceção. O handler escreve o próprio texto.
 
 ## Exceção a uma regra
 
