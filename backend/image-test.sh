@@ -50,13 +50,15 @@ docker run --detach --name "$postgres" --network "$id" \
   --env POSTGRES_DB=shortlink \
   --env POSTGRES_USER=shortlink \
   --env POSTGRES_PASSWORD=shortlink \
-  postgres:18-alpine >/dev/null
+  postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5 >/dev/null
 # Por TCP: durante a inicialização o Postgres só atende pelo socket.
 wait_for Postgres docker exec "$postgres" pg_isready --host 127.0.0.1 --username shortlink
 
 docker run --detach --name "$app" --network "$id" \
+  --memory 512m --memory-swap 512m \
   --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
   --publish 127.0.0.1::8080 \
+  --env JAVA_TOOL_OPTIONS=-Xlog:gc+init \
   --env SPRING_DATASOURCE_URL="jdbc:postgresql://$postgres:5432/shortlink" \
   --env SPRING_DATASOURCE_USERNAME=shortlink \
   --env SPRING_DATASOURCE_PASSWORD=shortlink \
@@ -75,6 +77,10 @@ echo "ok: criou o link $short_path"
 
 expect "link curto redireciona" "302 $target" \
   "$(curl --silent --show-error --output /dev/null --write-out '%{http_code} %{redirect_url}' "$url$short_path")"
+
+# 75% de 512 MiB. Sem a opção no Dockerfile, o Java usaria 25%.
+expect "heap acompanha o limite de memória" 384M \
+  "$(docker logs "$app" 2>&1 | sed -n 's/.*Heap Max Capacity: //p')"
 
 docker stop "$app" >/dev/null
 # O Java sai com 143 (128 + SIGTERM) mesmo quando encerra direito.
