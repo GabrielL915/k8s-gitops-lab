@@ -233,6 +233,23 @@ describe('criação', () => {
     expect(posts(server.calls)).toHaveLength(1)
   })
 
+  it('envia uma vez quando há dois envios antes de a tela mudar, e aceita outro depois da falha', async () => {
+    const server = await renderWithPage(page([]))
+    await userEvent.type(urlField(), 'https://exemplo.com')
+    const submitTwice = () =>
+      act(() => {
+        fireEvent.submit(urlField())
+        fireEvent.submit(urlField())
+      })
+
+    submitTwice()
+    expect(posts(server.calls)).toHaveLength(1)
+
+    await server.answer(1, json({}, 500))
+    submitTwice()
+    expect(posts(server.calls)).toHaveLength(2)
+  })
+
   it('mostra o erro da API junto do campo e mantém o que foi digitado', async () => {
     const server = await renderWithPage(page([]))
 

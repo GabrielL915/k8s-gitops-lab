@@ -42,6 +42,7 @@ export function CreateLink({ onCreated }: { onCreated: () => void }) {
   const form = useRef<HTMLFormElement>(null)
   const url = useRef<HTMLInputElement>(null)
   const expiry = useRef<HTMLInputElement>(null)
+  const sending = useRef(false)
   const submitting = state.status === 'submitting'
   const messages: RejectionMessages = state.status === 'rejected' ? state.messages : {}
 
@@ -73,10 +74,22 @@ export function CreateLink({ onCreated }: { onCreated: () => void }) {
     settle(afterAnswer(result))
   }
 
+  async function submitOnce(urlInput: HTMLInputElement, expiryInput: HTMLInputElement) {
+    if (sending.current) {
+      return
+    }
+    sending.current = true
+    try {
+      await submit(urlInput, expiryInput)
+    } finally {
+      sending.current = false
+    }
+  }
+
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (!submitting && url.current && expiry.current) {
-      void submit(url.current, expiry.current)
+    if (url.current && expiry.current) {
+      void submitOnce(url.current, expiry.current)
     }
   }
 
