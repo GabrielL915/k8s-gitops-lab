@@ -3,17 +3,22 @@ package io.github.gabriell915.shortlink.service;
 import io.github.gabriell915.shortlink.domain.Link;
 import io.github.gabriell915.shortlink.domain.LinkRepository;
 import io.github.gabriell915.shortlink.service.dto.LinkDto;
+import io.github.gabriell915.shortlink.service.dto.LinkPageDto;
 import io.github.gabriell915.shortlink.service.exception.LinkExpiredException;
 import io.github.gabriell915.shortlink.service.exception.LinkNotFoundException;
 import io.github.gabriell915.shortlink.service.exception.NoFreeCodeException;
 import java.time.Clock;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class LinkService {
+
+    public static final int PAGE_SIZE = 20;
 
     private static final int MAX_ATTEMPTS = 5;
 
@@ -38,6 +43,11 @@ public class LinkService {
             }
         }
         throw new NoFreeCodeException();
+    }
+
+    public LinkPageDto list(int page) {
+        Slice<Link> slice = links.findAllByOrderByIdDesc(PageRequest.of(page, PAGE_SIZE));
+        return new LinkPageDto(slice.map(LinkService::toDto).getContent(), slice.hasNext());
     }
 
     public String findTarget(String code) {

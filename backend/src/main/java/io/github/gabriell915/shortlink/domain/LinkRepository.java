@@ -3,6 +3,8 @@ package io.github.gabriell915.shortlink.domain;
 import java.time.Instant;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -10,6 +12,8 @@ import org.springframework.data.jpa.repository.Query;
 public interface LinkRepository extends JpaRepository<Link, Long> {
 
     Optional<Link> findByCode(String code);
+
+    Slice<Link> findAllByOrderByIdDesc(Pageable pageable);
 
     @Modifying
     @Query(nativeQuery = true, value = """
