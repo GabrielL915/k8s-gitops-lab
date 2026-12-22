@@ -1,37 +1,56 @@
 # Guia de leitura: API em Spring Boot
 
-A API cria um link curto e redireciona quem o abre. Os caminhos abaixo partem de `backend/src/main/java/io/github/gabriell915/shortlink/`.
+A API cria um link curto, que pode ter data de expiração, lista os links e redireciona quem abre um deles, contando o clique. Os caminhos abaixo partem de `backend/src/main/java/io/github/gabriell915/shortlink/`.
 
 ## Por onde começar
 
-1. `CreateLinkTest` e `RedirectTest`, em `backend/src/test`: mostram o que a API promete, por HTTP.
-2. `api/LinkController`: as duas rotas.
+1. `CreateLinkTest`, `RedirectTest`, `ExpirationTest` e `ListLinksTest`, em `backend/src/test`: mostram o que a API promete, por HTTP.
+2. `api/LinkController`: as rotas.
 3. `service/LinkService`: a regra de negócio.
-4. `domain/Link` e `db/migration/V1__create_link.sql`: a tabela e a classe que a representa.
+4. `domain/Link` e os arquivos de `db/migration`: a tabela e a classe que a representa. A V2 acrescenta colunas em vez de editar a V1, porque o Flyway recusa uma migração que mudou depois de aplicada.
 5. `CodeCollisionTest`: o que acontece quando dois links sorteiam o mesmo código.
 
 ## O caminho de um POST
 
 `POST /api/links` com `{"url": "https://example.com"}`:
 
-1. O Spring converte o JSON em `CreateLinkRequest`. JSON quebrado para aqui, com 400.
-2. `@Valid` aciona `HttpUrlValidator`. URL inválida para aqui, e `ApiExceptionHandler` responde 400 com a lista `errors`.
-3. `LinkController` entrega a URL a `LinkService`.
+1. O Spring converte o JSON em `CreateLinkRequest`. JSON quebrado ou data em outro formato para aqui, com 400 e sem a lista `errors`.
+2. `@Valid` aciona `HttpUrlValidator` e confere se `expiresAt`, quando enviado, está no futuro. Valor inválido para aqui, e `ApiExceptionHandler` responde 400 com a lista `errors`.
+3. `LinkController` entrega a URL e a expiração a `LinkService`.
 4. `LinkService` pede um código a `CodeGenerator`, a hora ao `Clock` e cria um `Link`, que recusa código ou URL em branco.
 5. `LinkRepository.insertIfCodeIsFree` grava o link com `on conflict (code) do nothing`. Se o código já existe, o Postgres não grava nada nem gera erro, e o método devolve 0.
 6. Quando recebe 0, o serviço sorteia outro código, até 5 tentativas. Se todas colidirem, `NoFreeCodeException` vira uma resposta 503.
 7. O serviço converte a entidade em `LinkDto`. O controller responde 201 com `Location: /r/{code}`.
+
+## O caminho de um redirecionamento
+
+`GET /r/{code}`:
+
+1. `LinkService.open` busca o link pelo código. Se ele não existe, a resposta é 404.
+2. `LinkRepository.countClick` executa um único `UPDATE`, que soma um clique só se o link ainda vale na hora do `Clock`.
+3. Se o `UPDATE` não alterou nenhuma linha, o link expirou e a resposta é 410.
+4. Se alterou, o controller responde 302 com a URL em `Location`.
+
+`HEAD /r/{code}` dá as mesmas respostas por `LinkService.preview`, sem contar o clique. Sem uma rota própria, o Spring atenderia `HEAD` com o método de `GET`, e a contagem subiria sem ninguém abrir o link.
+
+## O caminho da lista
+
+`GET /api/links?page=0` devolve até 20 links, do mais novo para o mais antigo. O Spring Data busca 21 e usa o último só para preencher `hasNext`, sem contar a tabela inteira. A ordem usa o `id`, que cresce a cada link, não se repete e já tem índice.
 
 ## O que cada anotação faz
 
 | Anotação | Efeito aqui |
 | --- | --- |
 | `@SpringBootApplication` | Liga a configuração automática e procura componentes a partir deste pacote |
-| `@Bean` | Registra o `Clock`, uma classe do Java que o Spring não encontraria sozinho |
+| `@Bean` | Registra o `Clock`, uma classe do Java que o Spring não encontraria sozinho, e faz a validação usar esse mesmo relógio |
 | `@RestController` | Recebe HTTP e escreve o retorno dos métodos como JSON |
 | `@PostMapping`, `@GetMapping` | Ligam método HTTP e caminho a um método Java |
+| `@RequestMapping` | Faz o mesmo para `HEAD`, que não tem anotação própria |
 | `@RequestBody`, `@PathVariable` | Trazem o corpo e o trecho `{code}` do caminho como parâmetros |
+| `@RequestParam` | Traz `page` da URL, com 0 como padrão |
+| `@PositiveOrZero`, `@Max` | Recusam com 400 a página negativa ou maior do que o Spring Data consegue pular |
 | `@Valid` | Manda validar o record. Sem ela, `@HttpUrl` não roda |
+| `@Future` | Exige que `expiresAt` esteja no futuro. Aceita nulo, porque a expiração é opcional |
 | `@Constraint` | Faz de `@HttpUrl` uma validação nossa e aponta quem a executa |
 | `@NotNull`, `@Size` | Vêm dentro de `@HttpUrl`: URL obrigatória e com até 2048 caracteres |
 | `@ReportAsSingleViolation` | Se mais de uma dessas falhar, a resposta traz só a mensagem de `@HttpUrl` |
@@ -39,9 +58,9 @@ A API cria um link curto e redireciona quem o abre. Os caminhos abaixo partem de
 | `@Service`, `@Component` | Registram a classe para o Spring criar e injetar. A diferença entre as duas é só de intenção |
 | `@Entity`, `@Id`, `@GeneratedValue` | Ligam a classe à tabela e deixam o Postgres gerar o `id` |
 | `@Column` | Repete na classe os limites da tabela: coluna obrigatória, tamanho máximo e valor que não muda depois de gravado |
-| `@Query` | Define o `INSERT` de `insertIfCodeIsFree`, que o nome do método não conseguiria descrever. `nativeQuery` indica SQL do Postgres |
+| `@Query` | Define o `INSERT` de `insertIfCodeIsFree` e o `UPDATE` de `countClick`, que o nome do método não conseguiria descrever. `nativeQuery` indica SQL do Postgres |
 | `@Modifying` | Avisa que a consulta altera dados e faz o método devolver quantas linhas mudaram |
-| `@Transactional` | Abre em `LinkService.create` a transação de que o `INSERT` precisa, ou entra na que já estiver aberta |
+| `@Transactional` | Abre a transação de que a consulta precisa, ou entra na que já estiver aberta |
 
 `LinkRepository` não precisa de anotação na interface: basta estender `JpaRepository`. O Spring Data cria a implementação e monta a consulta de `findByCode` pelo nome do método.
 
@@ -61,3 +80,5 @@ A API cria um link curto e redireciona quem o abre. Os caminhos abaixo partem de
 3. Se alguém tirar `@NotNull` de `@HttpUrl`, o que passa pela validação e o que no build impede isso?
 4. Por que o redirecionamento usa 302 com `no-store`, e não 301?
 5. Por que o `Clock` corta a hora em milissegundos? Compare a precisão do Java com a de `timestamptz`.
+6. O que se perderia se `open` lesse `clickCount`, somasse 1 e salvasse o link? Por que um `synchronized` não resolveria com duas réplicas?
+7. Por que `Link` corta `expiresAt` em microssegundos? O que a lista mostraria sem esse corte?
