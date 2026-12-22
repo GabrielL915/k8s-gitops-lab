@@ -6,7 +6,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import org.jspecify.annotations.Nullable;
 import org.springframework.util.Assert;
 
@@ -40,7 +39,7 @@ public class Link {
         this.code = code;
         this.targetUrl = targetUrl;
         this.createdAt = createdAt;
-        this.expiresAt = expiresAt == null ? null : expiresAt.truncatedTo(ChronoUnit.MICROS);
+        this.expiresAt = expiresAt;
     }
 
     public String getCode() {
