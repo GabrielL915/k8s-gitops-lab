@@ -14,6 +14,14 @@ export default defineConfig({
           setupFiles: ['scripts/test/setup.ts'],
         },
       },
+      {
+        extends: true,
+        test: {
+          name: 'lint',
+          environment: 'node',
+          include: ['scripts/**/*.test.ts'],
+        },
+      },
     ],
   },
 })
