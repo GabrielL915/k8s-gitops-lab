@@ -1,0 +1,136 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "import"],
+  "jsPlugins": ["eslint-plugin-boundaries", "./scripts/lint/plugin.ts"],
+  "categories": { "correctness": "error" },
+  "options": { "respectEslintDisableDirectives": false },
+  "settings": {
+    "import/resolver": { "node": { "extensions": [".ts", ".tsx"] } },
+    "boundaries/elements": [
+      { "type": "config", "pattern": "src/config", "partialMatch": false },
+      { "type": "api", "pattern": "src/api/*", "partialMatch": false },
+      { "type": "shared", "pattern": "src/shared/*", "partialMatch": false },
+      { "type": "components", "pattern": "src/components/*", "partialMatch": false },
+      { "type": "features", "pattern": "src/features/*", "partialMatch": false },
+      { "type": "routes", "pattern": "src/routes/*", "partialMatch": false }
+    ],
+    "boundaries/files": [
+      {
+        "category": "main",
+        "pattern": ["src/main.tsx", "src/vite-env.d.ts", "src/global.css"]
+      }
+    ]
+  },
+  "rules": {
+    "react-hooks/rules-of-hooks": "error",
+    "react-hooks/exhaustive-deps": "error",
+    "eslint/curly": ["error", "all"],
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
+    "local/no-comments": "error",
+    "local/no-barrel": "error"
+  },
+  "overrides": [
+    {
+      "files": ["src/**"],
+      "rules": {
+        "local/module-file": "error",
+        "boundaries/no-unknown-files": "error",
+        "boundaries/dependencies": [
+          "error",
+          {
+            "default": "disallow",
+            "checkUnknownLocals": true,
+            "message": "{{#if from.element.type}}{{from.element.type}}{{else}}main{{/if}} não pode importar {{#if to.element.type}}{{to.element.type}}{{else}}arquivo fora das camadas{{/if}} (`{{dependency.source}}`). Mova o código para uma camada permitida ou receba o valor por parâmetro ou prop. O mapa de camadas está em frontend/AGENTS.md.",
+            "policies": [
+              {
+                "from": { "element": { "type": "api" } },
+                "allow": { "to": { "element": { "type": ["api", "config"] } } }
+              },
+              {
+                "from": { "element": { "type": "shared" } },
+                "allow": { "to": { "element": { "type": "shared" } } }
+              },
+              {
+                "from": { "element": { "type": "components" } },
+                "allow": { "to": { "element": { "type": ["components", "shared"] } } }
+              },
+              {
+                "from": { "element": { "type": "features" } },
+                "allow": {
+                  "to": {
+                    "element": { "type": ["features", "components", "shared", "api", "config"] }
+                  }
+                }
+              },
+              {
+                "from": { "element": { "type": "routes" } },
+                "allow": { "to": { "element": { "type": ["routes", "features"] } } }
+              },
+              {
+                "from": { "file": { "categories": "main" } },
+                "allow": {
+                  "to": [{ "element": { "type": "routes" } }, { "file": { "categories": "main" } }]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/**"],
+      "excludeFiles": ["src/api/**"],
+      "rules": {
+        "eslint/no-restricted-globals": [
+          "error",
+          {
+            "checkGlobalObject": true,
+            "globals": [
+              {
+                "name": "fetch",
+                "message": "Rede só em src/api. Crie ou use uma função em `src/api/<recurso>/index.ts` e chame essa função daqui."
+              },
+              {
+                "name": "XMLHttpRequest",
+                "message": "Rede só em src/api. Crie ou use uma função em `src/api/<recurso>/index.ts` e chame essa função daqui."
+              },
+              {
+                "name": "WebSocket",
+                "message": "Rede só em src/api. Crie ou use uma função em `src/api/<recurso>/index.ts` e chame essa função daqui."
+              },
+              {
+                "name": "EventSource",
+                "message": "Rede só em src/api. Crie ou use uma função em `src/api/<recurso>/index.ts` e chame essa função daqui."
+              }
+            ]
+          }
+        ],
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["axios", "axios/*"],
+                "message": "Rede só em src/api. Crie ou use uma função em `src/api/<recurso>/index.ts` e chame essa função daqui."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/**"],
+      "excludeFiles": ["src/config/**"],
+      "rules": {
+        "eslint/no-restricted-properties": [
+          "error",
+          {
+            "property": "env",
+            "message": "import.meta.env só em src/config. Exporte o valor já validado de `src/config/<nome>/index.ts` e importe daqui."
+          }
+        ]
+      }
+    }
+  ]
+}
