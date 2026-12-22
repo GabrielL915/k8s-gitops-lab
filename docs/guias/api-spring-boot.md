@@ -14,7 +14,7 @@ A API cria um link curto, que pode ter data de expiração, lista os links e red
 
 `POST /api/links` com `{"url": "https://example.com"}`:
 
-1. O Spring converte o JSON em `CreateLinkRequest`. JSON quebrado ou data em outro formato para aqui, com 400 e sem a lista `errors`.
+1. O Spring converte o JSON em `CreateLinkRequest`, que corta `expiresAt` em microssegundos, a precisão do Postgres. Assim a validação confere o mesmo valor que será gravado. JSON quebrado ou data em outro formato para aqui, com 400 e sem a lista `errors`.
 2. `@Valid` aciona `HttpUrlValidator` e confere se `expiresAt`, quando enviado, está no futuro e até o ano 9999. Valor inválido para aqui, e `ApiExceptionHandler` responde 400 com a lista `errors`.
 3. `LinkController` entrega a URL e a expiração a `LinkService`.
 4. `LinkService` pede um código a `CodeGenerator`, a hora ao `Clock` e cria um `Link`, que recusa código ou URL em branco.
@@ -26,16 +26,19 @@ A API cria um link curto, que pode ter data de expiração, lista os links e red
 
 `GET /r/{code}`:
 
-1. `LinkService.open` busca o link pelo código. Se ele não existe, a resposta é 404.
-2. `LinkRepository.countClick` executa um único `UPDATE`, que soma um clique só se o link ainda vale na hora do `Clock`.
-3. Se o `UPDATE` não alterou nenhuma linha, o link expirou e a resposta é 410.
-4. Se alterou, o controller responde 302 com a URL em `Location`.
+1. `LinkService.open` chama `LinkRepository.countClick`, um único `UPDATE` que soma um clique só se o link existe e ainda vale na hora do `Clock`.
+2. Se o `UPDATE` alterou a linha, o `returning` já devolve a URL de destino, e o controller responde 302 com ela em `Location`.
+3. Se não alterou nenhuma, o serviço consulta se o código existe. Se existe, o link expirou e a resposta é 410. Se não, é 404.
 
 `HEAD /r/{code}` dá as mesmas respostas por `LinkService.preview`, sem contar o clique. Sem uma rota própria, o Spring atenderia `HEAD` com o método de `GET`, e a contagem subiria sem ninguém abrir o link.
 
 ## O caminho da lista
 
-`GET /api/links?page=0` devolve até 20 links, do mais novo para o mais antigo. O Spring Data busca 21 e usa o último só para preencher `hasNext`, sem contar a tabela inteira. A ordem usa o `id`, que cresce a cada link, não se repete e já tem índice.
+`GET /api/links` devolve até 20 links, do mais novo para o mais antigo, e um `nextCursor`. `GET /api/links?cursor={nextCursor}` devolve os 20 seguintes. Na última página, `nextCursor` é nulo.
+
+O cursor é o `id` do último link da página, e a consulta seguinte pede só os links com `id` menor. Com páginas numeradas, um link criado entre duas leituras empurraria os outros, e a segunda página repetiria um item. O `id` serve de cursor porque cresce a cada link, não se repete e já tem índice.
+
+O serviço busca 21 links e usa o último só para saber se existe outra página, sem contar a tabela inteira.
 
 ## O que cada anotação faz
 
@@ -47,8 +50,8 @@ A API cria um link curto, que pode ter data de expiração, lista os links e red
 | `@PostMapping`, `@GetMapping` | Ligam método HTTP e caminho a um método Java |
 | `@RequestMapping` | Faz o mesmo para `HEAD`, que não tem anotação própria |
 | `@RequestBody`, `@PathVariable` | Trazem o corpo e o trecho `{code}` do caminho como parâmetros |
-| `@RequestParam` | Traz `page` da URL, com 0 como padrão |
-| `@PositiveOrZero`, `@Max` | Recusam com 400 a página negativa ou maior do que o Spring Data consegue pular |
+| `@RequestParam` | Traz `cursor` da URL. `required = false` deixa pedir a primeira página sem ele |
+| `@Positive` | Recusa cursor zero ou negativo com 400 e a mesma lista `errors` do POST |
 | `@Valid` | Manda validar o record. Sem ela, `@HttpUrl` não roda |
 | `@Future` | Vem dentro de `@ExpirationDate`: exige data no futuro e aceita nulo, porque a expiração é opcional |
 | `@Constraint` | Faz de `@HttpUrl` e `@ExpirationDate` validações nossas e aponta quem as executa |
@@ -59,8 +62,8 @@ A API cria um link curto, que pode ter data de expiração, lista os links e red
 | `@Entity`, `@Id`, `@GeneratedValue` | Ligam a classe à tabela e deixam o Postgres gerar o `id` |
 | `@Column` | Repete na classe os limites da tabela: coluna obrigatória, tamanho máximo e valor que não muda depois de gravado |
 | `@Query` | Define o `INSERT` de `insertIfCodeIsFree` e o `UPDATE` de `countClick`, que o nome do método não conseguiria descrever. `nativeQuery` indica SQL do Postgres |
-| `@Modifying` | Avisa que a consulta altera dados e faz o método devolver quantas linhas mudaram |
-| `@Transactional` | Abre a transação de que a consulta precisa, ou entra na que já estiver aberta |
+| `@Modifying` | Avisa que o `INSERT` altera dados e faz o método devolver quantas linhas mudaram. `countClick` fica sem ela porque o `returning` devolve a URL, como uma consulta |
+| `@Transactional` | Faz de cada caso de uso do serviço uma transação. `readOnly = true` marca os que só leem |
 
 `LinkRepository` não precisa de anotação na interface: basta estender `JpaRepository`. O Spring Data cria a implementação e monta a consulta de `findByCode` pelo nome do método.
 
@@ -81,4 +84,4 @@ A API cria um link curto, que pode ter data de expiração, lista os links e red
 4. Por que o redirecionamento usa 302 com `no-store`, e não 301?
 5. Por que o `Clock` corta a hora em milissegundos? Compare a precisão do Java com a de `timestamptz`.
 6. O que se perderia se `open` lesse `clickCount`, somasse 1 e salvasse o link? Por que um `synchronized` não resolveria com duas réplicas?
-7. Por que `Link` corta `expiresAt` em microssegundos? O que a lista mostraria sem esse corte?
+7. Por que `CreateLinkRequest` corta `expiresAt` em microssegundos antes da validação? O que aconteceria com uma data 500 nanossegundos no futuro se o corte viesse depois?
