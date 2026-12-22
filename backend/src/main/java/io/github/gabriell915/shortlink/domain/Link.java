@@ -29,6 +29,9 @@ public class Link {
     @Column(updatable = false)
     private @Nullable Instant expiresAt;
 
+    @Column(nullable = false)
+    private long clickCount;
+
     protected Link() {}
 
     public Link(String code, String targetUrl, Instant createdAt, @Nullable Instant expiresAt) {
@@ -54,6 +57,10 @@ public class Link {
 
     public @Nullable Instant getExpiresAt() {
         return expiresAt;
+    }
+
+    public long getClickCount() {
+        return clickCount;
     }
 
     public boolean isExpiredAt(Instant now) {

@@ -50,15 +50,28 @@ public class LinkService {
         return new LinkPageDto(slice.map(LinkService::toDto).getContent(), slice.hasNext());
     }
 
-    public String findTarget(String code) {
-        Link link = links.findByCode(code).orElseThrow(LinkNotFoundException::new);
+    public String open(String code) {
+        Link link = find(code);
+        if (links.countClick(code, clock.instant()) == 0) {
+            throw new LinkExpiredException();
+        }
+        return link.getTargetUrl();
+    }
+
+    public String preview(String code) {
+        Link link = find(code);
         if (link.isExpiredAt(clock.instant())) {
             throw new LinkExpiredException();
         }
         return link.getTargetUrl();
     }
 
+    private Link find(String code) {
+        return links.findByCode(code).orElseThrow(LinkNotFoundException::new);
+    }
+
     private static LinkDto toDto(Link link) {
-        return new LinkDto(link.getCode(), link.getTargetUrl(), link.getCreatedAt(), link.getExpiresAt());
+        return new LinkDto(
+                link.getCode(), link.getTargetUrl(), link.getCreatedAt(), link.getExpiresAt(), link.getClickCount());
     }
 }

@@ -42,9 +42,10 @@ class CreateLinkTest {
                 .consumeWith(result -> {
                     Map<String, Object> link = Objects.requireNonNull(result.getResponseBody());
                     assertThat(link)
-                            .containsOnlyKeys("code", "url", "createdAt", "expiresAt")
+                            .containsOnlyKeys("code", "url", "createdAt", "expiresAt", "clickCount")
                             .containsEntry("url", "https://example.com/a?b=c")
-                            .containsEntry("expiresAt", null);
+                            .containsEntry("expiresAt", null)
+                            .containsEntry("clickCount", 0);
                     assertThat(link.get("code")).asString().matches("[0-9A-Za-z]{7}");
                     assertThat(Instant.parse((String) link.get("createdAt")))
                             .isCloseTo(Instant.now(), within(1, ChronoUnit.MINUTES));

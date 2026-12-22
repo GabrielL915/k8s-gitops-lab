@@ -79,6 +79,16 @@ class ExpirationTest {
                 .expectBody()
                 .jsonPath("$.detail")
                 .isEqualTo("Link expirado.");
+        client.head().uri(path).exchange().expectStatus().isEqualTo(HttpStatus.GONE);
+
+        client.get()
+                .uri("/api/links")
+                .exchange()
+                .expectBody()
+                .jsonPath("$.items[0].code")
+                .isEqualTo(path.substring("/r/".length()))
+                .jsonPath("$.items[0].clickCount")
+                .isEqualTo(1);
     }
 
     private String createdPath(String expiresAt) {

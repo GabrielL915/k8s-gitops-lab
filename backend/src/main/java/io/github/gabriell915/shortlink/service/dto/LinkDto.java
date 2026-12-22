@@ -7,4 +7,5 @@ public record LinkDto(
         String code,
         String url,
         Instant createdAt,
-        @Nullable Instant expiresAt) {}
+        @Nullable Instant expiresAt,
+        long clickCount) {}
