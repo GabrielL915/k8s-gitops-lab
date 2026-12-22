@@ -67,9 +67,10 @@ function listStatus() {
   return within(list).getByRole('status').textContent
 }
 
-function returnToTab() {
-  fireEvent.focus(window)
+function changeVisibility(state: DocumentVisibilityState) {
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state)
   fireEvent(document, new Event('visibilitychange'))
+  visibility.mockRestore()
 }
 
 describe('lista', () => {
@@ -149,21 +150,38 @@ describe('lista', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(1)
   })
 
-  it('atualiza os cliques uma vez quando a aba volta ao foco', async () => {
+  it('atualiza os cliques uma vez quando a aba volta a ficar visível', async () => {
     const server = await renderWithPage(page([linkJson({ clickCount: 0 })]))
 
-    returnToTab()
-    expect(server.calls).toHaveLength(2)
+    changeVisibility('visible')
     await server.answer(1, page([linkJson({ clickCount: 1 })]))
+    fireEvent.focus(window)
 
+    expect(server.calls).toHaveLength(2)
     expect(screen.getByRole('listitem').textContent).toContain('1 clique')
     expect(screen.getByRole('listitem').textContent).not.toContain('cliques')
+  })
+
+  it('não atualiza quando a aba fica escondida', async () => {
+    const server = await renderWithPage(page([]))
+
+    changeVisibility('hidden')
+
+    expect(server.calls).toHaveLength(1)
+  })
+
+  it('não atualiza quando só a janela ganha foco', async () => {
+    const server = await renderWithPage(page([]))
+
+    fireEvent.focus(window)
+
+    expect(server.calls).toHaveLength(1)
   })
 
   it('ignora a resposta antiga que chega depois da nova', async () => {
     const server = await renderWithPage(page([linkJson({ code: 'inicio' })], true))
 
-    returnToTab()
+    changeVisibility('visible')
     await userEvent.click(button('Próxima página'))
     await server.answer(2, page([linkJson({ code: 'segunda' })]))
     await server.answer(1, page([linkJson({ code: 'atrasada' })]))

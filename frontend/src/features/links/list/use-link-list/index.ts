@@ -9,12 +9,8 @@ function useReturnToTab(onReturn: () => void) {
         onReturn()
       }
     }
-    window.addEventListener('focus', onReturn)
     document.addEventListener('visibilitychange', handleVisibility)
-    return () => {
-      window.removeEventListener('focus', onReturn)
-      document.removeEventListener('visibilitychange', handleVisibility)
-    }
+    return () => document.removeEventListener('visibilitychange', handleVisibility)
   }, [onReturn])
 }
 
