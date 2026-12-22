@@ -14,7 +14,8 @@
     "format:check": "prettier --check .",
     "lint": "oxlint --deny-warnings",
     "typecheck": "tsc -b",
-    "test": "vitest run"
+    "test": "vitest run",
+    "verify": "pnpm run \"/^(format:check|lint|typecheck|test|build)$/\""
   },
   "dependencies": {
     "react": "19.3.1",
