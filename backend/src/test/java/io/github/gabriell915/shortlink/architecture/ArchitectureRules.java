@@ -1,6 +1,11 @@
 package io.github.gabriell915.shortlink.architecture;
 
+import static com.tngtech.archunit.core.domain.JavaAccess.Predicates.target;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
+import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching;
+import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_USE_FIELD_INJECTION;
 
@@ -67,5 +72,17 @@ final class ArchitectureRules {
                 .beRecords()
                 .as("DTO é `record`: imutável e sem setter. Outro tipo de classe não fica em `service.dto`. "
                         + "Caso de uso e mapper ficam em `service`, exceção fica em `service.exception`.");
+    }
+
+    ArchRule exceptionTextStaysInside() {
+        return noClasses()
+                .that()
+                .resideInAPackage(api)
+                .should()
+                .accessTargetWhere(target(owner(assignableTo(Throwable.class)))
+                        .and(target(nameMatching("getMessage|getLocalizedMessage"))))
+                .as("O texto da exceção não vai para o cliente, porque pode expor SQL e nomes internos. "
+                        + "O handler em `api` devolve um `ProblemDetail` com texto escrito para quem chama. "
+                        + "Para registrar a falha, passe a exceção inteira ao logger.");
     }
 }

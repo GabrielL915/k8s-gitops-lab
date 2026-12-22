@@ -26,4 +26,8 @@ class ArchitectureTest {
 
     @ArchTest
     static final ArchRule dtosAreRecords = RULES.dtosAreRecords().allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule exceptionTextStaysInside =
+            RULES.exceptionTextStaysInside().allowEmptyShould(true);
 }

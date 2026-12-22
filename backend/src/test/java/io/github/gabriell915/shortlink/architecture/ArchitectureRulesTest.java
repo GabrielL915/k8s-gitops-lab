@@ -47,6 +47,11 @@ class ArchitectureRulesTest {
         assertRule(ArchitectureRules::dtosAreRecords, "service.dto.LinkUpdateDto");
     }
 
+    @Test
+    void exceptionTextStaysInside() {
+        assertRule(ArchitectureRules::exceptionTextStaysInside, "api.LinkExceptionHandler", "api.LinkExceptionMapper");
+    }
+
     private static void assertRule(Function<ArchitectureRules, ArchRule> rule, String... offenders) {
         rule.apply(new ArchitectureRules(ValidApplication.class)).check(VALID);
 
