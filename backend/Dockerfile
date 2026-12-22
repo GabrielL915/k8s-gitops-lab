@@ -2,7 +2,7 @@ FROM eclipse-temurin:21-jdk@sha256:a23dfdaf46f0fed2a5332565fe504fc02cfe0149ca68f
 WORKDIR /app
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
-# Ainda sem código, este passo baixa as dependências e só se repete quando o pom.xml muda.
+# Ainda sem código: só baixa as dependências, para ficarem em cache.
 # Error Prone e NullAway ficam para o próximo: o Maven só os busca quando há o que compilar.
 RUN ./mvnw --batch-mode package -Dmaven.test.skip=true -Dspring-boot.repackage.skip=true
 COPY src src

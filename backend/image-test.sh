@@ -77,5 +77,5 @@ expect "link curto redireciona" "302 $target" \
   "$(curl --silent --show-error --output /dev/null --write-out '%{http_code} %{redirect_url}' "$url$short_path")"
 
 docker stop "$app" >/dev/null
-# 143 é o SIGTERM tratado pelo Java. 137 é o SIGKILL, depois de esperar à toa.
+# O Java sai com 143 (128 + SIGTERM) mesmo quando encerra direito.
 expect "encerra com SIGTERM" 143 "$(docker inspect --format '{{.State.ExitCode}}' "$app")"

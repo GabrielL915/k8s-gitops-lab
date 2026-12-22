@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # O token pode publicar imagens. Só o último passo precisa dele.
+          # Por padrão o checkout deixa no disco o token, que aqui pode publicar imagens.
           persist-credentials: false
       - name: Confere o Dockerfile
         run: >
