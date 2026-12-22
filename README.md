@@ -66,18 +66,43 @@ k3d cluster delete lab
 
 ## Rodar o backend
 
-Pré-requisito: Java 21. O Maven vem pelo wrapper.
+Para entender o código, siga o [guia de leitura da API](docs/guias/api-spring-boot.md).
+
+Pré-requisitos: Java 21 e Docker. O Maven vem pelo wrapper.
 
 ```bash
 cd backend
-SERVER_PORT=8081 ./mvnw spring-boot:run
+docker compose up -d --wait
+SERVER_PORT=8081 SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run
 curl http://localhost:8081/actuator/health
 ```
 
 A porta padrão é a 8080, a mesma do ingress do cluster. Por isso o exemplo usa a 8081.
 
-Antes de abrir um PR, rode o mesmo comando do CI:
+O perfil `local` traz a senha do Postgres do `compose.yaml`, que só aceita conexão da própria máquina. Fora dele não há credencial padrão: defina `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` e `SPRING_DATASOURCE_PASSWORD`.
+
+Antes de abrir um PR, rode o mesmo comando do CI. Os testes sobem um Postgres próprio e o apagam no fim, sem usar o do `compose.yaml`:
 
 ```bash
 ./mvnw verify
+```
+
+### Só com Docker, sem Java
+
+No Linux ou no WSL2, dentro de `backend`, abra um terminal com Java 21 em um contêiner. Os comandos `./mvnw` acima funcionam iguais lá dentro:
+
+```bash
+docker run --rm -it --network host \
+  -v "$PWD":/app -w /app \
+  -v shortlink-m2:/root/.m2 \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  eclipse-temurin:21-jdk bash
+```
+
+O volume `shortlink-m2` guarda o que o Maven baixou. O socket do Docker deixa os testes criarem o Postgres. A pasta `target/` fica com dono `root`; para apagá-la, rode `./mvnw clean` no mesmo contêiner.
+
+Para apagar o Postgres local e os dados dele:
+
+```bash
+docker compose down --volumes
 ```

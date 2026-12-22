@@ -12,8 +12,15 @@ public class LinkService {
         this.repository = repository;
     }
 
+    public LinkDto create(String url) {
+        return toDto(new Link("abc1234", url));
+    }
+
     public LinkDto find(String code) {
-        Link link = repository.findByCode(code);
+        return toDto(repository.findByCode(code));
+    }
+
+    private static LinkDto toDto(Link link) {
         return new LinkDto(link.code(), link.url());
     }
 }

@@ -15,19 +15,26 @@ class ArchitectureTest {
     private static final ArchitectureRules RULES = new ArchitectureRules(ShortlinkApplication.class);
 
     @ArchTest
-    static final ArchRule layersPointInward = RULES.layersPointInward().allowEmptyShould(true);
+    static final ArchRule layersPointInward = RULES.layersPointInward();
 
     @ArchTest
     static final ArchRule classesLiveInALayer = RULES.classesLiveInALayer();
 
     @ArchTest
-    static final ArchRule dependenciesArriveByConstructor =
-            RULES.dependenciesArriveByConstructor().allowEmptyShould(true);
+    static final ArchRule dependenciesArriveByConstructor = RULES.dependenciesArriveByConstructor();
 
     @ArchTest
-    static final ArchRule dtosAreRecords = RULES.dtosAreRecords().allowEmptyShould(true);
+    static final ArchRule dtosAreRecords = RULES.dtosAreRecords();
 
     @ArchTest
-    static final ArchRule exceptionTextStaysInside =
-            RULES.exceptionTextStaysInside().allowEmptyShould(true);
+    static final ArchRule exceptionTextStaysInside = RULES.exceptionTextStaysInside();
+
+    @ArchTest
+    static final ArchRule entitiesHaveNoSetters = RULES.entitiesHaveNoSetters();
+
+    @ArchTest
+    static final ArchRule requestsDeclareWhatIsRequired = RULES.requestsDeclareWhatIsRequired();
+
+    @ArchTest
+    static final ArchRule servicesReturnNoEntities = RULES.servicesReturnNoEntities();
 }
