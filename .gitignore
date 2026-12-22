@@ -1,0 +1,11 @@
+target/
+node_modules/
+dist/
+.env
+.env.*
+kubeconfig*
+*.key
+*.pem
+*.secret.yaml
+.idea/
+.vscode/
