@@ -6,6 +6,8 @@ A mudança está pronta quando este comando termina em `BUILD SUCCESS`. O CI rod
 ./mvnw verify
 ```
 
+Os testes sobem um Postgres em contêiner, então o Docker precisa estar rodando. Sem Java na máquina, use o contêiner descrito no `README.md` da raiz.
+
 Se só o formato falhar, `./mvnw spotless:apply` corrige.
 
 ## Camadas
@@ -14,7 +16,7 @@ Se só o formato falhar, `./mvnw spotless:apply` corrige.
 
 | Pacote | O que fica nele |
 | --- | --- |
-| `api` | Controllers e handlers de exceção |
+| `api` | Controllers, records de requisição, restrições de validação e handlers de exceção |
 | `service` | Casos de uso e mappers |
 | `service.dto` | Records que entram e saem dos casos de uso |
 | `service.exception` | Exceções dos casos de uso |
@@ -35,14 +37,18 @@ Todas quebram o build, em código de produção e de teste. As de arquitetura va
 | `dependenciesArriveByConstructor` | A classe mostra do que precisa e o teste a cria com `new` |
 | `dtosAreRecords` | DTO não muda depois de criado |
 | `exceptionTextStaysInside` | A resposta HTTP não expõe SQL nem nomes internos |
+| `entitiesHaveNoSetters` | A entidade muda por métodos com nome, que alteram junto o que precisa mudar junto |
+| `requestsDeclareWhatIsRequired` | Cada campo recebido em `@RequestBody` diz se é obrigatório: `@NotNull`, `@NotBlank`, `@NotEmpty`, restrição nossa que inclua uma delas, tipo primitivo ou `@Nullable` |
+| `servicesReturnNoEntities` | Caso de uso devolve record de `service.dto`, e a entidade não chega ao controller |
 
-As de arquitetura ficam em `ArchitectureRules`. Regra nova entra com um exemplo em `architecture/valid` e outro em `architecture/invalid`.
+As de arquitetura ficam em `ArchitectureRules`. Regra nova entra com um exemplo em `architecture/valid` e outro em `architecture/invalid`. O `PostgresConfiguration` dos testes esconde essas entidades de exemplo do Hibernate.
 
 ## O que o build não vê
 
 Confira no review:
 
-- `ResponseEntity.ok(service.find(id))` passa mesmo quando `find` devolve uma entidade. Caso de uso devolve record de `service.dto`.
+- Caso de uso que declara `Object` ou um tipo genérico `T` como retorno ainda pode devolver uma entidade. Declare o record.
+- `@RequestBody` sem `@Valid` compila, e as restrições do record não rodam.
 - `"" + exception` e `String.valueOf(exception)` passam e também carregam o texto da exceção. O handler escreve o próprio texto.
 
 ## Exceção a uma regra

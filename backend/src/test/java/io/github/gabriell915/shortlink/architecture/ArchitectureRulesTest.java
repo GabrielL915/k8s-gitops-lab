@@ -57,6 +57,21 @@ class ArchitectureRulesTest {
                 "api.LinkExceptionPrinter");
     }
 
+    @Test
+    void entitiesHaveNoSetters() {
+        assertRule(ArchitectureRules::entitiesHaveNoSetters, "domain.BaseEntity", "domain.Link");
+    }
+
+    @Test
+    void requestsDeclareWhatIsRequired() {
+        assertRule(ArchitectureRules::requestsDeclareWhatIsRequired, "api.LinkRequest", "api.LinkTag");
+    }
+
+    @Test
+    void servicesReturnNoEntities() {
+        assertRule(ArchitectureRules::servicesReturnNoEntities, "service.LinkFinder", "service.LinkLister");
+    }
+
     private static void assertRule(Function<ArchitectureRules, ArchRule> rule, String... offenders) {
         rule.apply(new ArchitectureRules(ValidApplication.class)).check(VALID);
 
