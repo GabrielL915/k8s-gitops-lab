@@ -100,8 +100,29 @@ class ListLinksTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"0", "-1", "abc", "9223372036854775808"})
-    void refusesInvalidCursor(String cursor) {
+    @ValueSource(strings = {"0", "-1"})
+    void refusesCursorBelowOneAsAnInvalidField(String cursor) {
+        client.get()
+                .uri("/api/links?cursor={cursor}", cursor)
+                .exchange()
+                .expectStatus()
+                .isBadRequest()
+                .expectHeader()
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .expectBody()
+                .jsonPath("$.detail")
+                .isEqualTo("Há campos inválidos na requisição.")
+                .jsonPath("$.errors.length()")
+                .isEqualTo(1)
+                .jsonPath("$.errors[0].field")
+                .isEqualTo("cursor")
+                .jsonPath("$.errors[0].message")
+                .isEqualTo("Informe um cursor maior que zero.");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"abc", "9223372036854775808"})
+    void refusesCursorThatIsNotANumber(String cursor) {
         client.get()
                 .uri("/api/links?cursor={cursor}", cursor)
                 .exchange()

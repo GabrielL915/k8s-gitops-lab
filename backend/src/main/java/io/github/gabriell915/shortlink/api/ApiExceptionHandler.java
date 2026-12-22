@@ -4,6 +4,7 @@ import io.github.gabriell915.shortlink.service.exception.LinkExpiredException;
 import io.github.gabriell915.shortlink.service.exception.LinkNotFoundException;
 import io.github.gabriell915.shortlink.service.exception.NoFreeCodeException;
 import java.util.List;
+import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 @RestControllerAdvice
@@ -25,9 +27,24 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         List<InvalidField> errors = exception.getFieldErrors().stream()
                 .map(error -> new InvalidField(error.getField(), error.getDefaultMessage()))
                 .toList();
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "Há campos inválidos na requisição.");
-        problem.setProperty("errors", errors);
-        return handleExceptionInternal(exception, problem, headers, status, request);
+        return handleExceptionInternal(exception, invalidFields(status, errors), headers, status, request);
+    }
+
+    @Override
+    protected @Nullable ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException exception,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+        List<InvalidField> errors = exception.getParameterValidationResults().stream()
+                .flatMap(result -> {
+                    String name =
+                            Objects.requireNonNull(result.getMethodParameter().getParameterName());
+                    return result.getResolvableErrors().stream()
+                            .map(error -> new InvalidField(name, error.getDefaultMessage()));
+                })
+                .toList();
+        return handleExceptionInternal(exception, invalidFields(status, errors), headers, status, request);
     }
 
     @ExceptionHandler(LinkNotFoundException.class)
@@ -53,6 +70,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         logger.error("Falha inesperada ao atender a requisição", exception);
         return ProblemDetail.forStatusAndDetail(
                 HttpStatus.INTERNAL_SERVER_ERROR, "Não foi possível atender a requisição. Tente de novo mais tarde.");
+    }
+
+    private static ProblemDetail invalidFields(HttpStatusCode status, List<InvalidField> errors) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "Há campos inválidos na requisição.");
+        problem.setProperty("errors", errors);
+        return problem;
     }
 
     record InvalidField(String field, @Nullable String message) {}
