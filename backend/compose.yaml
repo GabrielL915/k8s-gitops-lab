@@ -1,0 +1,15 @@
+name: shortlink
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: shortlink
+      POSTGRES_USER: shortlink
+      POSTGRES_PASSWORD: shortlink
+    ports:
+      - 127.0.0.1:5432:5432
+    healthcheck:
+      test: pg_isready -U shortlink
+      interval: 2s
+      retries: 15
