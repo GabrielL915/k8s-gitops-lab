@@ -46,14 +46,27 @@ class CodeCollisionTest {
 
         createLink().expectStatus().isCreated();
 
-        expectInternalError(createLink());
+        createLink()
+                .expectStatus()
+                .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE)
+                .expectHeader()
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .expectBody()
+                .jsonPath("$.detail")
+                .isEqualTo("Não foi possível gerar um código para o link. Tente de novo em instantes.");
     }
 
     @Test
     void otherDatabaseErrorIsNotRetried() {
         given(codes.next()).willReturn("longer-than-16-chars", "free003");
 
-        expectInternalError(createLink());
+        createLink()
+                .expectStatus()
+                .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR)
+                .expectHeader()
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .expectBody(String.class)
+                .value(problem -> assertThat(problem).doesNotContain("SQL", "link", "value"));
     }
 
     private ResponseSpec createLink() {
@@ -62,14 +75,5 @@ class CodeCollisionTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("url", "https://example.com"))
                 .exchange();
-    }
-
-    private static void expectInternalError(ResponseSpec response) {
-        response.expectStatus()
-                .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR)
-                .expectHeader()
-                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
-                .expectBody(String.class)
-                .value(problem -> assertThat(problem).doesNotContain("SQL", "link", "value"));
     }
 }

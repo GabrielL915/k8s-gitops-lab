@@ -1,6 +1,7 @@
 package io.github.gabriell915.shortlink.api;
 
 import io.github.gabriell915.shortlink.service.exception.LinkNotFoundException;
+import io.github.gabriell915.shortlink.service.exception.NoFreeCodeException;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
@@ -31,6 +32,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(LinkNotFoundException.class)
     ProblemDetail handleLinkNotFound() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Link não encontrado.");
+    }
+
+    @ExceptionHandler(NoFreeCodeException.class)
+    ProblemDetail handleNoFreeCode(NoFreeCodeException exception) {
+        logger.error("Nenhum código livre depois de todas as tentativas", exception);
+        return ProblemDetail.forStatusAndDetail(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Não foi possível gerar um código para o link. Tente de novo em instantes.");
     }
 
     @ExceptionHandler
