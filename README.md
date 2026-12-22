@@ -124,3 +124,21 @@ Antes de abrir um PR, rode o mesmo comando do CI:
 ```bash
 pnpm verify
 ```
+
+## Construir e testar as imagens
+
+Pré-requisitos: Linux ou WSL2 com Docker e `curl`. Rode na raiz do repositório:
+
+```bash
+docker build -t shortlink-backend backend
+backend/image-test.sh shortlink-backend
+
+docker build -t shortlink-frontend frontend
+frontend/image-test.sh shortlink-frontend
+```
+
+O teste sobe a imagem com as restrições que ela terá no cluster: disco só de leitura, usuário comum e nenhuma permissão especial do Linux. O do backend cria um Postgres próprio. Os dois apagam tudo no fim e mostram os logs se algo falhar.
+
+O CI faz o mesmo em cada PR. Depois do merge na `main`, ele publica a imagem testada em `ghcr.io/gabriell915/k8s-gitops-lab/backend` ou `ghcr.io/gabriell915/k8s-gitops-lab/frontend`. A tag é o SHA completo do commit. Não existe `latest`, então a tag sempre diz qual código está rodando.
+
+A imagem do front só entrega arquivos. No cluster, quem encaminha `/api` e `/r` para o backend é o ingress, na fase 2.
