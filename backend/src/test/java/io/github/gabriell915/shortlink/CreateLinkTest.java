@@ -38,14 +38,15 @@ class CreateLinkTest {
         post("{\"url\": \"https://example.com/a?b=c\"}")
                 .expectStatus()
                 .isCreated()
-                .expectBody(new ParameterizedTypeReference<Map<String, String>>() {})
+                .expectBody(new ParameterizedTypeReference<Map<String, Object>>() {})
                 .consumeWith(result -> {
-                    Map<String, String> link = Objects.requireNonNull(result.getResponseBody());
+                    Map<String, Object> link = Objects.requireNonNull(result.getResponseBody());
                     assertThat(link)
-                            .containsOnlyKeys("code", "url", "createdAt")
-                            .containsEntry("url", "https://example.com/a?b=c");
-                    assertThat(link.get("code")).matches("[0-9A-Za-z]{7}");
-                    assertThat(Instant.parse(link.get("createdAt")))
+                            .containsOnlyKeys("code", "url", "createdAt", "expiresAt")
+                            .containsEntry("url", "https://example.com/a?b=c")
+                            .containsEntry("expiresAt", null);
+                    assertThat(link.get("code")).asString().matches("[0-9A-Za-z]{7}");
+                    assertThat(Instant.parse((String) link.get("createdAt")))
                             .isCloseTo(Instant.now(), within(1, ChronoUnit.MINUTES));
                     assertThat(result.getResponseHeaders().getFirst(HttpHeaders.LOCATION))
                             .isEqualTo("/r/" + link.get("code"));
@@ -87,6 +88,16 @@ class CreateLinkTest {
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .expectBody(String.class)
                 .value(problem -> assertThat(problem).doesNotContain("JSON", "shortlink"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"amanhã", "2999-01-01", "2999-01-01T10:00"})
+    void refusesExpirationThatIsNotAnInstant(String expiresAt) {
+        post("{\"url\": \"https://example.com\", \"expiresAt\": \"%s\"}".formatted(expiresAt))
+                .expectStatus()
+                .isBadRequest()
+                .expectHeader()
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON);
     }
 
     private ResponseSpec post(String body) {

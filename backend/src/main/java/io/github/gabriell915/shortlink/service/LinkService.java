@@ -3,9 +3,12 @@ package io.github.gabriell915.shortlink.service;
 import io.github.gabriell915.shortlink.domain.Link;
 import io.github.gabriell915.shortlink.domain.LinkRepository;
 import io.github.gabriell915.shortlink.service.dto.LinkDto;
+import io.github.gabriell915.shortlink.service.exception.LinkExpiredException;
 import io.github.gabriell915.shortlink.service.exception.LinkNotFoundException;
 import io.github.gabriell915.shortlink.service.exception.NoFreeCodeException;
 import java.time.Clock;
+import java.time.Instant;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,21 +28,27 @@ public class LinkService {
     }
 
     @Transactional
-    public LinkDto create(String url) {
+    public LinkDto create(String url, @Nullable Instant expiresAt) {
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-            Link link = new Link(codes.next(), url, clock.instant());
-            if (links.insertIfCodeIsFree(link.getCode(), link.getTargetUrl(), link.getCreatedAt()) == 1) {
+            Link link = new Link(codes.next(), url, clock.instant(), expiresAt);
+            int inserted = links.insertIfCodeIsFree(
+                    link.getCode(), link.getTargetUrl(), link.getCreatedAt(), link.getExpiresAt());
+            if (inserted == 1) {
                 return toDto(link);
             }
         }
         throw new NoFreeCodeException();
     }
 
-    public LinkDto find(String code) {
-        return links.findByCode(code).map(LinkService::toDto).orElseThrow(LinkNotFoundException::new);
+    public String findTarget(String code) {
+        Link link = links.findByCode(code).orElseThrow(LinkNotFoundException::new);
+        if (link.isExpiredAt(clock.instant())) {
+            throw new LinkExpiredException();
+        }
+        return link.getTargetUrl();
     }
 
     private static LinkDto toDto(Link link) {
-        return new LinkDto(link.getCode(), link.getTargetUrl(), link.getCreatedAt());
+        return new LinkDto(link.getCode(), link.getTargetUrl(), link.getCreatedAt(), link.getExpiresAt());
     }
 }

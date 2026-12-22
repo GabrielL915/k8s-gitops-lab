@@ -1,5 +1,6 @@
 package io.github.gabriell915.shortlink.api;
 
+import io.github.gabriell915.shortlink.service.exception.LinkExpiredException;
 import io.github.gabriell915.shortlink.service.exception.LinkNotFoundException;
 import io.github.gabriell915.shortlink.service.exception.NoFreeCodeException;
 import java.util.List;
@@ -40,6 +41,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(
                 HttpStatus.SERVICE_UNAVAILABLE,
                 "Não foi possível gerar um código para o link. Tente de novo em instantes.");
+    }
+
+    @ExceptionHandler(LinkExpiredException.class)
+    ProblemDetail handleLinkExpired() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.GONE, "Link expirado.");
     }
 
     @ExceptionHandler

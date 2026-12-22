@@ -24,15 +24,14 @@ public class LinkController {
 
     @PostMapping("/api/links")
     public ResponseEntity<LinkDto> create(@Valid @RequestBody CreateLinkRequest request) {
-        LinkDto link = service.create(request.url());
+        LinkDto link = service.create(request.url(), request.expiresAt());
         return ResponseEntity.created(URI.create("/r/" + link.code())).body(link);
     }
 
     @GetMapping("/r/{code}")
     public ResponseEntity<Void> redirect(@PathVariable String code) {
-        LinkDto link = service.find(code);
         return ResponseEntity.status(HttpStatus.FOUND)
-                .location(URI.create(link.url()))
+                .location(URI.create(service.findTarget(code)))
                 .cacheControl(CacheControl.noStore())
                 .build();
     }

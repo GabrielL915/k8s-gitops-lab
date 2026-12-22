@@ -13,12 +13,12 @@ class LinkTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "   "})
     void refusesBlankCode(String code) {
-        assertThatIllegalArgumentException().isThrownBy(() -> new Link(code, "https://example.com", NOW));
+        assertThatIllegalArgumentException().isThrownBy(() -> new Link(code, "https://example.com", NOW, null));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "   "})
     void refusesBlankTargetUrl(String targetUrl) {
-        assertThatIllegalArgumentException().isThrownBy(() -> new Link("abc1234", targetUrl, NOW));
+        assertThatIllegalArgumentException().isThrownBy(() -> new Link("abc1234", targetUrl, NOW, null));
     }
 }
