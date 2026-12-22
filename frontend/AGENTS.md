@@ -6,6 +6,7 @@ React, TypeScript e Vite. Rode os comandos dentro de `frontend/`.
 - `pnpm dev` abre a aplicação local. `/api` e `/r` vão para `http://localhost:8081`.
 - `pnpm verify` confere formato, lint, tipos, testes e build. É o mesmo comando do CI. Rode antes de cada commit.
 - `pnpm format` corrige o formato.
+- Arquivo novo na raiz de `frontend/` usado pelo build entra também no `.dockerignore`, que lista só o que vai para a imagem.
 
 ## Camadas
 

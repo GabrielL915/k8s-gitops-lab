@@ -1,0 +1,7 @@
+*
+!.mvn
+!mvnw
+!pom.xml
+!src/main
+# Tem a senha do Postgres local.
+src/main/resources/application-local.yaml
