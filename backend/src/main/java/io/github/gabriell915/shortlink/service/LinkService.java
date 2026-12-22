@@ -45,29 +45,25 @@ public class LinkService {
         throw new NoFreeCodeException();
     }
 
+    @Transactional(readOnly = true)
     public LinkPageDto list(int page) {
         Slice<Link> slice = links.findAllByOrderByIdDesc(PageRequest.of(page, PAGE_SIZE));
         return new LinkPageDto(slice.map(LinkService::toDto).getContent(), slice.hasNext());
     }
 
+    @Transactional
     public String open(String code) {
-        Link link = find(code);
-        if (links.countClick(code, clock.instant()) == 0) {
-            throw new LinkExpiredException();
-        }
-        return link.getTargetUrl();
+        return links.countClick(code, clock.instant())
+                .orElseThrow(() -> links.existsByCode(code) ? new LinkExpiredException() : new LinkNotFoundException());
     }
 
+    @Transactional(readOnly = true)
     public String preview(String code) {
-        Link link = find(code);
+        Link link = links.findByCode(code).orElseThrow(LinkNotFoundException::new);
         if (link.isExpiredAt(clock.instant())) {
             throw new LinkExpiredException();
         }
         return link.getTargetUrl();
-    }
-
-    private Link find(String code) {
-        return links.findByCode(code).orElseThrow(LinkNotFoundException::new);
     }
 
     private static LinkDto toDto(Link link) {

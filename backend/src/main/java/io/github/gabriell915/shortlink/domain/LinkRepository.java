@@ -8,11 +8,12 @@ import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.transaction.annotation.Transactional;
 
 public interface LinkRepository extends JpaRepository<Link, Long> {
 
     Optional<Link> findByCode(String code);
+
+    boolean existsByCode(String code);
 
     Slice<Link> findAllByOrderByIdDesc(Pageable pageable);
 
@@ -24,12 +25,11 @@ public interface LinkRepository extends JpaRepository<Link, Long> {
             """)
     int insertIfCodeIsFree(String code, String targetUrl, Instant createdAt, @Nullable Instant expiresAt);
 
-    @Transactional
-    @Modifying
-    @Query("""
-            update Link link
-            set link.clickCount = link.clickCount + 1
-            where link.code = :code and (link.expiresAt is null or link.expiresAt > :now)
+    @Query(nativeQuery = true, value = """
+            update link
+            set click_count = click_count + 1
+            where code = :code and (expires_at is null or expires_at > :now)
+            returning target_url
             """)
-    int countClick(String code, Instant now);
+    Optional<String> countClick(String code, Instant now);
 }
