@@ -28,6 +28,11 @@ class ArchitectureRulesTest {
                 "domain.LinkRepository");
     }
 
+    @Test
+    void classesLiveInALayer() {
+        assertRule(ArchitectureRules::classesLiveInALayer, "LinkConfiguration", "util.ErrorResponse");
+    }
+
     private static void assertRule(Function<ArchitectureRules, ArchRule> rule, String... offenders) {
         rule.apply(new ArchitectureRules(ValidApplication.class)).check(VALID);
 
