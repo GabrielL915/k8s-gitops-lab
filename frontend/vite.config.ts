@@ -9,6 +9,8 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'app',
+          env: { TZ: 'America/Sao_Paulo' },
+          unstubGlobals: true,
           environment: 'jsdom',
           include: ['src/**/*.test.{ts,tsx}'],
           setupFiles: ['scripts/test/setup.ts'],
