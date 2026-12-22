@@ -23,4 +23,7 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule dependenciesArriveByConstructor =
             RULES.dependenciesArriveByConstructor().allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule dtosAreRecords = RULES.dtosAreRecords().allowEmptyShould(true);
 }

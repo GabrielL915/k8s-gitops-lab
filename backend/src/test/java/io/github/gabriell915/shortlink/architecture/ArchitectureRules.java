@@ -12,6 +12,7 @@ final class ArchitectureRules {
     private final String api;
     private final String service;
     private final String domain;
+    private final String dto;
 
     ArchitectureRules(Class<?> application) {
         this.application = application;
@@ -19,6 +20,7 @@ final class ArchitectureRules {
         api = root + ".api..";
         service = root + ".service..";
         domain = root + ".domain..";
+        dto = root + ".service.dto..";
     }
 
     ArchRule layersPointInward() {
@@ -55,5 +57,15 @@ final class ArchitectureRules {
         return NO_CLASSES_SHOULD_USE_FIELD_INJECTION.as(
                 "Sem injeção em campo. Receba a dependência pelo construtor e guarde em um campo `private final`. "
                         + "`@Value` vai no parâmetro do construtor.");
+    }
+
+    ArchRule dtosAreRecords() {
+        return classes()
+                .that()
+                .resideInAPackage(dto)
+                .should()
+                .beRecords()
+                .as("DTO é `record`: imutável e sem setter. Outro tipo de classe não fica em `service.dto`. "
+                        + "Caso de uso e mapper ficam em `service`, exceção fica em `service.exception`.");
     }
 }

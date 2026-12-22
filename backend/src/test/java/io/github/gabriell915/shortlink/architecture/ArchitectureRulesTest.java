@@ -42,6 +42,11 @@ class ArchitectureRulesTest {
                 "service.LinkService");
     }
 
+    @Test
+    void dtosAreRecords() {
+        assertRule(ArchitectureRules::dtosAreRecords, "service.dto.LinkUpdateDto");
+    }
+
     private static void assertRule(Function<ArchitectureRules, ArchRule> rule, String... offenders) {
         rule.apply(new ArchitectureRules(ValidApplication.class)).check(VALID);
 
