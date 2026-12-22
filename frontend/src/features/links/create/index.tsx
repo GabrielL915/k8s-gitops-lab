@@ -100,9 +100,11 @@ export function CreateLink({ onCreated }: { onCreated: () => void }) {
             error={messages.expiresAt}
           />
         </div>
-        <Button type="submit" aria-disabled={submitting}>
-          {submitting ? 'Encurtando…' : 'Encurtar'}
-        </Button>
+        <div className={styles.actions}>
+          <Button type="submit" aria-disabled={submitting}>
+            {submitting ? 'Encurtando…' : 'Encurtar'}
+          </Button>
+        </div>
       </form>
       <FormFailure state={state} />
       <div role="status">{state.status === 'created' && <CreatedLink link={state.link} />}</div>
