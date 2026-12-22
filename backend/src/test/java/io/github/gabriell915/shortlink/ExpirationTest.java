@@ -45,8 +45,14 @@ class ExpirationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"2020-01-01T11:59:59Z", "2020-01-01T12:00:00Z"})
-    void refusesExpirationThatIsNotInTheFuture(String expiresAt) {
+    @ValueSource(
+            strings = {
+                "2020-01-01T11:59:59Z",
+                "2020-01-01T12:00:00Z",
+                "+10000-01-01T00:00:00Z",
+                "+294277-01-01T00:00:00Z"
+            })
+    void refusesExpirationOutOfRange(String expiresAt) {
         create(expiresAt)
                 .expectStatus()
                 .isBadRequest()
@@ -58,7 +64,17 @@ class ExpirationTest {
                 .jsonPath("$.errors[0].field")
                 .isEqualTo("expiresAt")
                 .jsonPath("$.errors[0].message")
-                .isEqualTo("Informe uma data no futuro.");
+                .isEqualTo("Informe uma data no futuro, até o ano 9999.");
+    }
+
+    @Test
+    void acceptsTheLastInstantOfTheYear9999() {
+        create("9999-12-31T23:59:59.999999Z")
+                .expectStatus()
+                .isCreated()
+                .expectBody()
+                .jsonPath("$.expiresAt")
+                .isEqualTo("9999-12-31T23:59:59.999999Z");
     }
 
     @Test

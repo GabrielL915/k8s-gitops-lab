@@ -15,7 +15,7 @@ A API cria um link curto, que pode ter data de expiração, lista os links e red
 `POST /api/links` com `{"url": "https://example.com"}`:
 
 1. O Spring converte o JSON em `CreateLinkRequest`. JSON quebrado ou data em outro formato para aqui, com 400 e sem a lista `errors`.
-2. `@Valid` aciona `HttpUrlValidator` e confere se `expiresAt`, quando enviado, está no futuro. Valor inválido para aqui, e `ApiExceptionHandler` responde 400 com a lista `errors`.
+2. `@Valid` aciona `HttpUrlValidator` e confere se `expiresAt`, quando enviado, está no futuro e até o ano 9999. Valor inválido para aqui, e `ApiExceptionHandler` responde 400 com a lista `errors`.
 3. `LinkController` entrega a URL e a expiração a `LinkService`.
 4. `LinkService` pede um código a `CodeGenerator`, a hora ao `Clock` e cria um `Link`, que recusa código ou URL em branco.
 5. `LinkRepository.insertIfCodeIsFree` grava o link com `on conflict (code) do nothing`. Se o código já existe, o Postgres não grava nada nem gera erro, e o método devolve 0.
@@ -50,10 +50,10 @@ A API cria um link curto, que pode ter data de expiração, lista os links e red
 | `@RequestParam` | Traz `page` da URL, com 0 como padrão |
 | `@PositiveOrZero`, `@Max` | Recusam com 400 a página negativa ou maior do que o Spring Data consegue pular |
 | `@Valid` | Manda validar o record. Sem ela, `@HttpUrl` não roda |
-| `@Future` | Exige que `expiresAt` esteja no futuro. Aceita nulo, porque a expiração é opcional |
-| `@Constraint` | Faz de `@HttpUrl` uma validação nossa e aponta quem a executa |
+| `@Future` | Vem dentro de `@ExpirationDate`: exige data no futuro e aceita nulo, porque a expiração é opcional |
+| `@Constraint` | Faz de `@HttpUrl` e `@ExpirationDate` validações nossas e aponta quem as executa |
 | `@NotNull`, `@Size` | Vêm dentro de `@HttpUrl`: URL obrigatória e com até 2048 caracteres |
-| `@ReportAsSingleViolation` | Se mais de uma dessas falhar, a resposta traz só a mensagem de `@HttpUrl` |
+| `@ReportAsSingleViolation` | Se mais de uma dessas falhar, a resposta traz só a nossa mensagem |
 | `@RestControllerAdvice`, `@ExceptionHandler` | Transformam exceções de qualquer controller em resposta HTTP |
 | `@Service`, `@Component` | Registram a classe para o Spring criar e injetar. A diferença entre as duas é só de intenção |
 | `@Entity`, `@Id`, `@GeneratedValue` | Ligam a classe à tabela e deixam o Postgres gerar o `id` |
