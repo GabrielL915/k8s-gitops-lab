@@ -283,6 +283,21 @@ describe('criação', () => {
     expect(screen.getByText('Preencha a data e a hora, ou limpe o campo.')).toBeDefined()
   })
 
+  it('explica o limite da data depois do ano 9999 e envia a data corrigida', async () => {
+    const server = await renderWithPage(page([]))
+    fireEvent.change(expiryField(), { target: { value: '10000-01-01T00:00' } })
+
+    await submitUrl('https://exemplo.com')
+
+    expect(posts(server.calls)).toHaveLength(0)
+    expect(screen.getByText('Informe uma data até o ano 9999.')).toBeDefined()
+    expect(document.activeElement).toBe(expiryField())
+
+    fireEvent.change(expiryField(), { target: { value: '2030-01-02T10:30' } })
+    await userEvent.click(button('Encurtar'))
+    expect(posts(server.calls)).toHaveLength(1)
+  })
+
   it('avisa quando o servidor falha e permite enviar de novo', async () => {
     const server = await renderWithPage(page([]))
 

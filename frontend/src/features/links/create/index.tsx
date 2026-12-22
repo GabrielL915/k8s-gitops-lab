@@ -11,6 +11,12 @@ import styles from './styles.module.css'
 
 const lastFourDigitYear = '9999-12-31T23:59'
 
+function expiryProblem({ rangeOverflow }: ValidityState): string {
+  return rangeOverflow
+    ? 'Informe uma data até o ano 9999.'
+    : 'Preencha a data e a hora, ou limpe o campo.'
+}
+
 function CreatedLink({ link }: { link: Link }) {
   const titleId = useId()
   return (
@@ -55,7 +61,7 @@ export function CreateLink({ onCreated }: { onCreated: () => void }) {
     if (!expiryInput.validity.valid) {
       settle({
         status: 'rejected',
-        messages: { expiresAt: 'Preencha a data e a hora, ou limpe o campo.' },
+        messages: { expiresAt: expiryProblem(expiryInput.validity) },
       })
       return
     }
