@@ -19,12 +19,12 @@ function answers(body: string, status = 200) {
   return stubFetch(() => Promise.resolve(new Response(body, { status })))
 }
 
-it('lê uma página de links', async () => {
+it('lê a primeira página de links', async () => {
   const fetch = answers(
-    JSON.stringify({ items: [{ ...link, expiresAt: '2027-01-02T03:04:05Z' }], hasNext: true }),
+    JSON.stringify({ items: [{ ...link, expiresAt: '2027-01-02T03:04:05Z' }], nextCursor: 40 }),
   )
 
-  expect(await listLinks(2)).toEqual({
+  expect(await listLinks(null)).toEqual({
     ok: true,
     value: {
       links: [
@@ -34,10 +34,17 @@ it('lê uma página de links', async () => {
           expiresAt: new Date(Date.UTC(2027, 0, 2, 3, 4, 5)),
         },
       ],
-      hasNext: true,
+      nextCursor: 40,
     },
   })
-  expect(fetch.mock.calls[0]?.[0]).toBe('/api/links?page=2')
+  expect(fetch.mock.calls[0]?.[0]).toBe('/api/links')
+})
+
+it('pede a próxima página pelo cursor e lê o fim da lista', async () => {
+  const fetch = answers(JSON.stringify({ items: [], nextCursor: null }))
+
+  expect(await listLinks(40)).toEqual({ ok: true, value: { links: [], nextCursor: null } })
+  expect(fetch.mock.calls[0]?.[0]).toBe('/api/links?cursor=40')
 })
 
 it('envia a URL e a expiração como instante', async () => {
@@ -99,16 +106,19 @@ it.each([
 })
 
 it.each([
-  ['fora do contrato', JSON.stringify({ items: [{ code: 'abc123' }], hasNext: false })],
+  ['com link fora do contrato', JSON.stringify({ items: [{ code: 'abc123' }], nextCursor: null })],
+  ['sem nextCursor', JSON.stringify({ items: [], hasNext: false })],
+  ['com nextCursor zero', JSON.stringify({ items: [], nextCursor: 0 })],
+  ['com nextCursor quebrado', JSON.stringify({ items: [], nextCursor: 1.5 })],
   ['que não é JSON', '<!doctype html>'],
 ])('recusa resposta %s', async (_name, body) => {
   answers(body)
 
-  expect(await listLinks(0)).toEqual({ ok: false, error: { _tag: 'UnexpectedResponse' } })
+  expect(await listLinks(null)).toEqual({ ok: false, error: { _tag: 'UnexpectedResponse' } })
 })
 
 it('trata queda de rede como NetworkError', async () => {
   stubFetch(() => Promise.reject(new TypeError('Failed to fetch')))
 
-  expect(await listLinks(0)).toEqual({ ok: false, error: { _tag: 'NetworkError' } })
+  expect(await listLinks(null)).toEqual({ ok: false, error: { _tag: 'NetworkError' } })
 })

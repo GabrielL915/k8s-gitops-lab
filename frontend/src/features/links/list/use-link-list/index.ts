@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useReducer } from 'react'
 import { listLinks } from '../../../../api/links'
+import { currentCursor, type PageTrail } from '../page-trail'
 import { changeList, initialList, pendingRequest } from '../state'
 
 function useReturnToTab(onReturn: () => void) {
@@ -23,7 +24,7 @@ export function useLinkList() {
       return
     }
     let current = true
-    void listLinks(request.page).then((result) => {
+    void listLinks(currentCursor(request.trail)).then((result) => {
       if (current) {
         dispatch({ type: 'answered', result, receivedAt: new Date() })
       }
@@ -34,7 +35,7 @@ export function useLinkList() {
   }, [request])
 
   const refresh = useCallback(() => dispatch({ type: 'refreshRequested' }), [])
-  const showPage = useCallback((page: number) => dispatch({ type: 'pageRequested', page }), [])
+  const showPage = useCallback((trail: PageTrail) => dispatch({ type: 'pageRequested', trail }), [])
 
   useReturnToTab(refresh)
 

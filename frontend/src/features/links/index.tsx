@@ -1,5 +1,6 @@
 import { CreateLink } from './create'
 import { LinkList } from './list'
+import { firstPage } from './list/page-trail'
 import { useLinkList } from './list/use-link-list'
 
 export function Links() {
@@ -7,7 +8,7 @@ export function Links() {
 
   return (
     <>
-      <CreateLink onCreated={() => showPage(0)} />
+      <CreateLink onCreated={() => showPage(firstPage)} />
       <LinkList state={state} onRefresh={refresh} onShowPage={showPage} />
     </>
   )

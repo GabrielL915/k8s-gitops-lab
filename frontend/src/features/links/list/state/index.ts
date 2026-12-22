@@ -1,14 +1,19 @@
 import type { LinkPage, RequestError, Result } from '../../../../api/links'
+import { firstPage, type PageTrail } from '../page-trail'
 
-export type PageRequest = { readonly page: number }
+export type PageRequest = { readonly trail: PageTrail }
 
 type Loading = { readonly status: 'loading'; readonly request: PageRequest }
 
-type Failed = { readonly status: 'failed'; readonly page: number; readonly error: RequestError }
+type Failed = {
+  readonly status: 'failed'
+  readonly trail: PageTrail
+  readonly error: RequestError
+}
 
 export type ListActivity = { readonly status: 'idle' } | Loading | Failed
 
-export type ShownPage = LinkPage & { readonly page: number; readonly receivedAt: Date }
+export type ShownPage = LinkPage & { readonly trail: PageTrail; readonly receivedAt: Date }
 
 export type ListState =
   | Loading
@@ -22,11 +27,11 @@ type Answered = {
 }
 
 export type ListEvent =
-  | { readonly type: 'pageRequested'; readonly page: number }
+  | { readonly type: 'pageRequested'; readonly trail: PageTrail }
   | { readonly type: 'refreshRequested' }
   | Answered
 
-export const initialList: ListState = { status: 'loading', request: { page: 0 } }
+export const initialList: ListState = { status: 'loading', request: { trail: firstPage } }
 
 function activityOf(state: ListState): ListActivity {
   return state.status === 'ready' ? state.activity : state
@@ -41,8 +46,8 @@ function withActivity(state: ListState, activity: Loading | Failed): ListState {
   return state.status === 'ready' ? { ...state, activity } : activity
 }
 
-function requestPage(state: ListState, page: number): ListState {
-  return withActivity(state, { status: 'loading', request: { page } })
+function requestPage(state: ListState, trail: PageTrail): ListState {
+  return withActivity(state, { status: 'loading', request: { trail } })
 }
 
 function requestAgain(state: ListState): ListState {
@@ -51,9 +56,9 @@ function requestAgain(state: ListState): ListState {
     case 'loading':
       return state
     case 'failed':
-      return requestPage(state, activity.page)
+      return requestPage(state, activity.trail)
     case 'idle':
-      return state.status === 'ready' ? requestPage(state, state.shown.page) : state
+      return state.status === 'ready' ? requestPage(state, state.shown.trail) : state
   }
 }
 
@@ -63,11 +68,11 @@ function receiveAnswer(state: ListState, { result, receivedAt }: Answered): List
     return state
   }
   if (!result.ok) {
-    return withActivity(state, { status: 'failed', page: request.page, error: result.error })
+    return withActivity(state, { status: 'failed', trail: request.trail, error: result.error })
   }
   return {
     status: 'ready',
-    shown: { ...result.value, page: request.page, receivedAt },
+    shown: { ...result.value, trail: request.trail, receivedAt },
     activity: { status: 'idle' },
   }
 }
@@ -75,7 +80,7 @@ function receiveAnswer(state: ListState, { result, receivedAt }: Answered): List
 export function changeList(state: ListState, event: ListEvent): ListState {
   switch (event.type) {
     case 'pageRequested':
-      return requestPage(state, event.page)
+      return requestPage(state, event.trail)
     case 'refreshRequested':
       return requestAgain(state)
     case 'answered':

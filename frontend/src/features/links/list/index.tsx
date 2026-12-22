@@ -5,14 +5,13 @@ import { Notice } from '../../../components/notice'
 import { formatDateTime, formatInteger } from '../../../shared/pt-br'
 import { failureMessage } from '../failure-message'
 import { shortUrl } from '../short-url'
+import { firstPage, isSamePage, neighborsOf, pageNumber, type PageTrail } from './page-trail'
 import type { ListState, ShownPage } from './state'
 import styles from './styles.module.css'
 
-type LinkListProps = {
-  state: ListState
-  onRefresh: () => void
-  onShowPage: (page: number) => void
-}
+type ShowPage = (trail: PageTrail) => void
+
+type LinkListProps = { state: ListState; onRefresh: () => void; onShowPage: ShowPage }
 
 function statusText(state: ListState): string {
   switch (state.status) {
@@ -22,21 +21,22 @@ function statusText(state: ListState): string {
       return ''
     case 'ready': {
       const { shown, activity } = state
-      if (activity.status === 'loading' && activity.request.page !== shown.page) {
+      if (activity.status === 'loading' && !isSamePage(activity.request.trail, shown.trail)) {
         return 'Carregando…'
       }
-      return shown.page > 0 || shown.hasNext ? `Página ${shown.page + 1}` : ''
+      const { previous, next } = neighborsOf(shown.trail, shown.nextCursor)
+      return previous || next ? `Página ${pageNumber(shown.trail)}` : ''
     }
   }
 }
 
-function failureSummary(state: ListState, failedPage: number): string {
+function failureSummary(state: ListState, failed: PageTrail): string {
   if (state.status !== 'ready') {
     return 'Não foi possível carregar os links.'
   }
-  return state.shown.page === failedPage
+  return isSamePage(state.shown.trail, failed)
     ? 'A lista pode estar desatualizada.'
-    : `Não foi possível abrir a página ${failedPage + 1}.`
+    : `Não foi possível abrir a página ${pageNumber(failed)}.`
 }
 
 function ListFailure({ state, onRetry }: { state: ListState; onRetry: () => void }) {
@@ -52,7 +52,7 @@ function ListFailure({ state, onRetry }: { state: ListState; onRetry: () => void
         </Button>
       }
     >
-      {failureSummary(state, failure.page)} {failureMessage(failure.error)}
+      {failureSummary(state, failure.trail)} {failureMessage(failure.error)}
     </Notice>
   )
 }
@@ -100,7 +100,7 @@ function Links({ shown }: { shown: ShownPage }) {
   if (shown.links.length === 0) {
     return (
       <p className={styles.empty}>
-        {shown.page === 0
+        {isSamePage(shown.trail, firstPage)
           ? 'Nenhum link ainda. Crie o primeiro no formulário acima.'
           : 'Não há links nesta página.'}
       </p>
@@ -115,25 +115,20 @@ function Links({ shown }: { shown: ShownPage }) {
   )
 }
 
-function Pagination({
-  shown,
-  onShowPage,
-}: {
-  shown: ShownPage
-  onShowPage: (page: number) => void
-}) {
-  if (shown.page === 0 && !shown.hasNext) {
+function Pagination({ shown, onShowPage }: { shown: ShownPage; onShowPage: ShowPage }) {
+  const { previous, next } = neighborsOf(shown.trail, shown.nextCursor)
+  if (!previous && !next) {
     return null
   }
   return (
     <nav className={styles.pagination} aria-label="Páginas de links">
-      {shown.page > 0 && (
-        <Button variant="quiet" onClick={() => onShowPage(shown.page - 1)}>
+      {previous && (
+        <Button variant="quiet" onClick={() => onShowPage(previous)}>
           Página anterior
         </Button>
       )}
-      {shown.hasNext && (
-        <Button variant="quiet" onClick={() => onShowPage(shown.page + 1)}>
+      {next && (
+        <Button variant="quiet" onClick={() => onShowPage(next)}>
           Próxima página
         </Button>
       )}
@@ -150,9 +145,9 @@ export function LinkList({ state, onRefresh, onShowPage }: LinkListProps) {
     onRefresh()
   }
 
-  function turnPage(page: number) {
+  function turnPage(trail: PageTrail) {
     title.current?.focus()
-    onShowPage(page)
+    onShowPage(trail)
   }
 
   return (

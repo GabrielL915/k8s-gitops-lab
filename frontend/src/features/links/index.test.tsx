@@ -28,8 +28,8 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status })
 }
 
-function page(items: LinkJson[], hasNext = false) {
-  return json({ items, hasNext })
+function page(items: LinkJson[], nextCursor: number | null = null) {
+  return json({ items, nextCursor })
 }
 
 function stubServer() {
@@ -124,30 +124,59 @@ describe('lista', () => {
   })
 
   it('avança e volta de página só quando ela existe', async () => {
-    const server = await renderWithPage(page([linkJson({ code: 'novo' })], true))
+    const server = await renderWithPage(page([linkJson({ code: 'novo' })], 40))
     expect(screen.queryByRole('button', { name: 'Página anterior' })).toBeNull()
 
     await userEvent.click(button('Próxima página'))
-    expect(server.calls[1]?.path).toBe('/api/links?page=1')
+    expect(server.calls[1]?.path).toBe('/api/links?cursor=40')
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Links criados' }))
-    await server.answer(1, page([linkJson({ code: 'antigo' })]))
-
+    await server.answer(1, page([linkJson({ code: 'antigo' })], 20))
     expect(listStatus()).toBe('Página 2')
     expect(screen.getByRole('link').textContent).toContain('/r/antigo')
+
+    await userEvent.click(button('Próxima página'))
+    expect(server.calls[2]?.path).toBe('/api/links?cursor=20')
+    await server.answer(2, page([linkJson({ code: 'primeiro' })]))
+    expect(listStatus()).toBe('Página 3')
     expect(screen.queryByRole('button', { name: 'Próxima página' })).toBeNull()
 
     await userEvent.click(button('Página anterior'))
-    expect(server.calls[2]?.path).toBe('/api/links?page=0')
+    expect(server.calls[3]?.path).toBe('/api/links?cursor=40')
+    await server.answer(3, page([linkJson({ code: 'antigo' })], 20))
+    expect(listStatus()).toBe('Página 2')
+
+    await userEvent.click(button('Página anterior'))
+    expect(server.calls[4]?.path).toBe('/api/links')
+    await server.answer(4, page([linkJson({ code: 'novo' })], 40))
+    expect(listStatus()).toBe('Página 1')
   })
 
   it('mantém a página visível quando a próxima falha', async () => {
-    const server = await renderWithPage(page([linkJson()], true))
+    const server = await renderWithPage(page([linkJson()], 40))
 
     await userEvent.click(button('Próxima página'))
     await server.answer(1, json({}, 503))
 
     expect(screen.getByRole('alert').textContent).toContain('Não foi possível abrir a página 2.')
     expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    expect(listStatus()).toBe('Página 1')
+
+    await userEvent.click(button('Tentar de novo'))
+    expect(server.calls[2]?.path).toBe('/api/links?cursor=40')
+  })
+
+  it('continua na mesma página quando a atualização dela falha', async () => {
+    const server = await renderWithPage(page([linkJson()], 40))
+    await userEvent.click(button('Próxima página'))
+    await server.answer(1, page([linkJson({ code: 'antigo' })]))
+
+    changeVisibility('visible')
+    expect(server.calls[2]?.path).toBe('/api/links?cursor=40')
+    expect(listStatus()).toBe('Página 2')
+    await server.answer(2, json({}, 503))
+
+    expect(screen.getByRole('alert').textContent).toContain('A lista pode estar desatualizada.')
+    expect(screen.getByRole('link').textContent).toContain('/r/antigo')
   })
 
   it('atualiza os cliques uma vez quando a aba volta a ficar visível', async () => {
@@ -179,7 +208,7 @@ describe('lista', () => {
   })
 
   it('ignora a resposta antiga que chega depois da nova', async () => {
-    const server = await renderWithPage(page([linkJson({ code: 'inicio' })], true))
+    const server = await renderWithPage(page([linkJson({ code: 'inicio' })], 40))
 
     changeVisibility('visible')
     await userEvent.click(button('Próxima página'))
@@ -218,9 +247,22 @@ describe('criação', () => {
     expect(urlField().value).toBe('')
     expect(expiryField().value).toBe('')
 
-    expect(server.calls[2]?.path).toBe('/api/links?page=0')
+    expect(server.calls[2]?.path).toBe('/api/links')
     await server.answer(2, page([created]))
     expect(screen.getByRole('listitem').textContent).toContain('/r/novo99')
+  })
+
+  it('volta à primeira página depois de criar um link', async () => {
+    const server = await renderWithPage(page([linkJson()], 40))
+    await userEvent.click(button('Próxima página'))
+    await server.answer(1, page([linkJson({ code: 'antigo' })]))
+
+    await submitUrl('https://exemplo.com/novo')
+    await server.answer(2, json(linkJson({ code: 'novo99' }), 201))
+
+    expect(server.calls[3]?.path).toBe('/api/links')
+    await server.answer(3, page([linkJson({ code: 'novo99' })], 40))
+    expect(listStatus()).toBe('Página 1')
   })
 
   it('não envia duas vezes', async () => {

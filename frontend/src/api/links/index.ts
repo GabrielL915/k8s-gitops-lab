@@ -13,8 +13,8 @@ const linkSchema = z.object({
 })
 
 const linkPageSchema = z
-  .object({ items: z.array(linkSchema), hasNext: z.boolean() })
-  .transform(({ items, hasNext }) => ({ links: items, hasNext }))
+  .object({ items: z.array(linkSchema), nextCursor: z.int().positive().nullable() })
+  .transform(({ items, nextCursor }) => ({ links: items, nextCursor }))
 
 const fieldErrorSchema = z.object({ field: z.string(), message: z.string() })
 
@@ -78,8 +78,8 @@ function readAnswer<Value>(
     : { ok: false, error: { _tag: 'UnexpectedResponse' } }
 }
 
-export async function listLinks(page: number): Promise<Result<LinkPage, RequestError>> {
-  const sent = await send(`/api/links?page=${page}`)
+export async function listLinks(cursor: number | null): Promise<Result<LinkPage, RequestError>> {
+  const sent = await send(cursor === null ? '/api/links' : `/api/links?cursor=${cursor}`)
   return sent.ok ? readAnswer(sent.value, linkPageSchema) : sent
 }
 
