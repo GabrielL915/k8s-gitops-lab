@@ -29,6 +29,8 @@ class HttpUrlValidatorTest {
                 "HTTPS://example.com:8443/a?b=c#d",
                 "http://127.0.0.1",
                 "http://[::1]/",
+                "https://example.com:1",
+                "https://example.com:65535",
                 "https://example.com/ação"
             })
     void acceptsAbsoluteHttpUrl(String url) {
@@ -49,6 +51,9 @@ class HttpUrlValidatorTest {
                 "http:example.com",
                 "http://",
                 "https:///caminho",
+                "https://example.com:0",
+                "https://example.com:65536",
+                "https://example.com:99999",
                 "https://example.com/com espaço",
                 " https://example.com",
                 "https://example.com/\r\nSet-Cookie: a=b",

@@ -17,9 +17,14 @@ public class HttpUrlValidator implements ConstraintValidator<HttpUrl, String> {
         try {
             URI uri = new URI(value);
             return uri.getHost() != null
+                    && isPortAbsentOrValid(uri.getPort())
                     && ("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()));
         } catch (URISyntaxException exception) {
             return false;
         }
+    }
+
+    private static boolean isPortAbsentOrValid(int port) {
+        return port == -1 || (port >= 1 && port <= 65535);
     }
 }
