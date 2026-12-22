@@ -54,3 +54,9 @@ expect "página é conferida a cada visita" "200 no-cache" "$(status_and_cache /
 expect "$asset fica um ano em cache" "200 public, max-age=31536000, immutable" "$(status_and_cache "$asset")"
 expect "caminho desconhecido não existe" "404" "$(status_and_cache /nao-existe)"
 expect "arquivo antigo não existe nem fica em cache" "404" "$(status_and_cache /assets/antigo.js)"
+
+expect "/healthz responde para as probes" "200 no-cache" "$(status_and_cache /healthz)"
+logs=$(docker logs "$web" 2>&1)
+grep --quiet 'GET /nao-existe ' <<<"$logs" || fail "o log de acesso não registrou /nao-existe"
+if grep --quiet healthz <<<"$logs"; then fail "/healthz apareceu no log de acesso"; fi
+echo "ok: /healthz fica fora do log de acesso"
