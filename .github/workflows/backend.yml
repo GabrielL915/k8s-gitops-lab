@@ -6,10 +6,12 @@ on:
     paths:
       - backend/**
       - .github/workflows/backend.yml
+      - .github/workflows/image.yml
   pull_request:
     paths:
       - backend/**
       - .github/workflows/backend.yml
+      - .github/workflows/image.yml
 
 permissions:
   contents: read
@@ -34,3 +36,12 @@ jobs:
           cache: maven
           cache-dependency-path: backend/pom.xml
       - run: ./mvnw verify
+
+  image:
+    needs: verify
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/image.yml
+    with:
+      component: backend
