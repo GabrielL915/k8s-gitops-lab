@@ -3,7 +3,7 @@
 React, TypeScript e Vite. Rode os comandos dentro de `frontend/`.
 
 - `pnpm install` instala as dependências.
-- `pnpm dev` abre a aplicação local.
+- `pnpm dev` abre a aplicação local. `/api` e `/r` vão para `http://localhost:8081`.
 - `pnpm verify` confere formato, lint, tipos, testes e build. É o mesmo comando do CI. Rode antes de cada commit.
 - `pnpm format` corrige o formato.
 

@@ -1,8 +1,13 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
+const localApi = 'http://localhost:8081'
+
 export default defineConfig({
   plugins: [react()],
+  server: {
+    proxy: { '^/api/': localApi, '^/r/': localApi },
+  },
   test: {
     projects: [
       {
