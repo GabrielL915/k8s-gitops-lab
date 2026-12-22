@@ -63,3 +63,21 @@ Para apagar tudo:
 ```bash
 k3d cluster delete lab
 ```
+
+## Rodar o backend
+
+Pré-requisito: Java 21. O Maven vem pelo wrapper.
+
+```bash
+cd backend
+SERVER_PORT=8081 ./mvnw spring-boot:run
+curl http://localhost:8081/actuator/health
+```
+
+A porta padrão é a 8080, a mesma do ingress do cluster. Por isso o exemplo usa a 8081.
+
+Antes de abrir um PR, rode o mesmo comando do CI:
+
+```bash
+./mvnw verify
+```
