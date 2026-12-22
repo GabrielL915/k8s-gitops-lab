@@ -63,6 +63,19 @@ it('omite a expiração quando ela não existe', async () => {
   expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body))).toEqual({ url: link.url })
 })
 
+it('recusa uma expiração inválida sem chamar a API', async () => {
+  const fetch = answers(JSON.stringify(link), 201)
+
+  expect(await createLink({ url: link.url, expiresAt: new Date('data inválida') })).toEqual({
+    ok: false,
+    error: {
+      _tag: 'InvalidLink',
+      errors: [{ field: 'expiresAt', message: 'Informe uma data válida.' }],
+    },
+  })
+  expect(fetch).not.toHaveBeenCalled()
+})
+
 it('devolve os erros de campo do 400', async () => {
   const errors = [{ field: 'url', message: 'Informe uma URL http ou https.' }]
   answers(JSON.stringify({ title: 'Bad Request', status: 400, errors }), 400)

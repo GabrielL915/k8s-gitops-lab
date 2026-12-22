@@ -40,6 +40,11 @@ export type InvalidLink = { readonly _tag: 'InvalidLink'; readonly errors: reado
 export type Result<Value, Failure> =
   { readonly ok: true; readonly value: Value } | { readonly ok: false; readonly error: Failure }
 
+const invalidExpiry: InvalidLink = {
+  _tag: 'InvalidLink',
+  errors: [{ field: 'expiresAt', message: 'Informe uma data válida.' }],
+}
+
 type Answer = { readonly status: number; readonly successful: boolean; readonly body: unknown }
 
 function parseJson(text: string): unknown {
@@ -82,6 +87,9 @@ export async function createLink({
   url,
   expiresAt,
 }: NewLink): Promise<Result<Link, RequestError | InvalidLink>> {
+  if (expiresAt && Number.isNaN(expiresAt.getTime())) {
+    return { ok: false, error: invalidExpiry }
+  }
   const sent = await send('/api/links', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
