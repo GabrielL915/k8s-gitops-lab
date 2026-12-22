@@ -33,6 +33,15 @@ class ArchitectureRulesTest {
         assertRule(ArchitectureRules::classesLiveInALayer, "LinkConfiguration", "util.ErrorResponse");
     }
 
+    @Test
+    void dependenciesArriveByConstructor() {
+        assertRule(
+                ArchitectureRules::dependenciesArriveByConstructor,
+                "api.CrudController",
+                "api.LinkController",
+                "service.LinkService");
+    }
+
     private static void assertRule(Function<ArchitectureRules, ArchRule> rule, String... offenders) {
         rule.apply(new ArchitectureRules(ValidApplication.class)).check(VALID);
 

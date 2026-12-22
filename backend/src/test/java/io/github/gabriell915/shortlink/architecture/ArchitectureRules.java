@@ -2,6 +2,7 @@ package io.github.gabriell915.shortlink.architecture;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
+import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_USE_FIELD_INJECTION;
 
 import com.tngtech.archunit.lang.ArchRule;
 
@@ -48,5 +49,11 @@ final class ArchitectureRules {
                 .be(application)
                 .as("Classe fica em `api` (HTTP), `service` (casos de uso) ou `domain` (entidades e repositórios). "
                         + "No pacote raiz fica só a classe da aplicação.");
+    }
+
+    ArchRule dependenciesArriveByConstructor() {
+        return NO_CLASSES_SHOULD_USE_FIELD_INJECTION.as(
+                "Sem injeção em campo. Receba a dependência pelo construtor e guarde em um campo `private final`. "
+                        + "`@Value` vai no parâmetro do construtor.");
     }
 }

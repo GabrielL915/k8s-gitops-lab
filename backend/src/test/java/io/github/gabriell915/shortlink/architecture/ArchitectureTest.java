@@ -19,4 +19,8 @@ class ArchitectureTest {
 
     @ArchTest
     static final ArchRule classesLiveInALayer = RULES.classesLiveInALayer();
+
+    @ArchTest
+    static final ArchRule dependenciesArriveByConstructor =
+            RULES.dependenciesArriveByConstructor().allowEmptyShould(true);
 }
