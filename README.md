@@ -66,6 +66,8 @@ k3d cluster delete lab
 
 ## Rodar o backend
 
+Para entender o código, siga o [guia de leitura da API](docs/guias/api-spring-boot.md).
+
 Pré-requisitos: Java 21 e Docker. O Maven vem pelo wrapper.
 
 ```bash
