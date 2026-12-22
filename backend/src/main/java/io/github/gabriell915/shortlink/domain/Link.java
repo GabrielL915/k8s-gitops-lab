@@ -42,6 +42,10 @@ public class Link {
         this.expiresAt = expiresAt;
     }
 
+    public @Nullable Long getId() {
+        return id;
+    }
+
     public String getCode() {
         return code;
     }

@@ -9,17 +9,16 @@ import io.github.gabriell915.shortlink.service.exception.LinkNotFoundException;
 import io.github.gabriell915.shortlink.service.exception.NoFreeCodeException;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class LinkService {
 
-    public static final int PAGE_SIZE = 20;
-
+    private static final int PAGE_SIZE = 20;
     private static final int MAX_ATTEMPTS = 5;
 
     private final LinkRepository links;
@@ -46,9 +45,12 @@ public class LinkService {
     }
 
     @Transactional(readOnly = true)
-    public LinkPageDto list(int page) {
-        Slice<Link> slice = links.findAllByOrderByIdDesc(PageRequest.of(page, PAGE_SIZE));
-        return new LinkPageDto(slice.map(LinkService::toDto).getContent(), slice.hasNext());
+    public LinkPageDto list(@Nullable Long cursor) {
+        long before = cursor == null ? Long.MAX_VALUE : cursor;
+        List<Link> found = links.findByIdLessThanOrderByIdDesc(before, Limit.of(PAGE_SIZE + 1));
+        List<Link> page = found.stream().limit(PAGE_SIZE).toList();
+        Long nextCursor = found.size() > PAGE_SIZE ? page.getLast().getId() : null;
+        return new LinkPageDto(page.stream().map(LinkService::toDto).toList(), nextCursor);
     }
 
     @Transactional

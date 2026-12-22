@@ -4,9 +4,9 @@ import io.github.gabriell915.shortlink.service.LinkService;
 import io.github.gabriell915.shortlink.service.dto.LinkDto;
 import io.github.gabriell915.shortlink.service.dto.LinkPageDto;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Positive;
 import java.net.URI;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,8 +22,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class LinkController {
 
-    private static final int LAST_PAGE = Integer.MAX_VALUE / LinkService.PAGE_SIZE;
-
     private final LinkService service;
 
     public LinkController(LinkService service) {
@@ -37,8 +35,10 @@ public class LinkController {
     }
 
     @GetMapping("/api/links")
-    public LinkPageDto list(@RequestParam(defaultValue = "0") @PositiveOrZero @Max(LAST_PAGE) int page) {
-        return service.list(page);
+    public LinkPageDto list(
+            @RequestParam(required = false) @Positive(message = "Informe um cursor maior que zero.") @Nullable
+                    Long cursor) {
+        return service.list(cursor);
     }
 
     @GetMapping("/r/{code}")

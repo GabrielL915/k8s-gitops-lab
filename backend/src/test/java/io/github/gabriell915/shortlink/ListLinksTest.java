@@ -19,6 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 @SpringBootTest(webEnvironment = RANDOM_PORT)
@@ -50,44 +51,59 @@ class ListLinksTest {
     void listsTheLinkExactlyAsItWasCreated(String body) {
         Map<String, @Nullable Object> created = create(body);
 
-        assertThat(page(0)).isEqualTo(new LinkPage(List.of(created), false));
+        assertThat(firstPage()).isEqualTo(new LinkPage(List.of(created), null));
     }
 
     @Test
-    void twentyLinksFitInOnePage() {
-        List<Map<String, @Nullable Object>> newestFirst = createLinks(20);
-
-        assertThat(page(0)).isEqualTo(new LinkPage(newestFirst, false));
-        assertThat(page(1)).isEqualTo(new LinkPage(List.of(), false));
-    }
-
-    @Test
-    void twentyFirstLinkGoesToTheNextPage() {
-        List<Map<String, @Nullable Object>> newestFirst = createLinks(21);
-
-        assertThat(page(0)).isEqualTo(new LinkPage(newestFirst.subList(0, 20), true));
-        assertThat(page(1)).isEqualTo(new LinkPage(newestFirst.subList(20, 21), false));
-    }
-
-    @Test
-    void firstPageIsTheDefault() {
-        List<Map<String, @Nullable Object>> newestFirst = createLinks(1);
-
-        assertThat(get("/api/links")).isEqualTo(new LinkPage(newestFirst, false));
-    }
-
-    @Test
-    void lastAcceptedPageIsEmpty() {
-        createLinks(1);
-
-        assertThat(page(107_374_182)).isEqualTo(new LinkPage(List.of(), false));
+    void emptyListHasNoNextCursor() {
+        client.get()
+                .uri("/api/links")
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .json("{\"items\": [], \"nextCursor\": null}", JsonCompareMode.STRICT);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"-1", "abc", "1.5", "107374183", "2147483647", "2147483648"})
-    void refusesInvalidPage(String page) {
+    @ValueSource(ints = {20, 21, 41})
+    void pagesShowEveryLinkOnceFromNewestToOldest(int count) {
+        List<Map<String, @Nullable Object>> newestFirst = createLinks(count);
+
+        LinkPage page = firstPage();
+        for (int start = 0; start < count; start += 20) {
+            int end = Math.min(start + 20, count);
+            assertThat(page.items()).isEqualTo(newestFirst.subList(start, end));
+            if (end < count) {
+                page = pageAfter(page);
+            }
+        }
+
+        assertThat(page.nextCursor()).isNull();
+    }
+
+    @Test
+    void linkCreatedBetweenTwoReadsDoesNotMoveTheNextPage() {
+        List<Map<String, @Nullable Object>> newestFirst = createLinks(21);
+        LinkPage first = firstPage();
+
+        createLinks(1);
+
+        assertThat(pageAfter(first)).isEqualTo(new LinkPage(newestFirst.subList(20, 21), null));
+    }
+
+    @Test
+    void cursorBeforeTheOldestLinkGivesAnEmptyPage() {
+        createLinks(1);
+
+        assertThat(get("/api/links?cursor=1")).isEqualTo(new LinkPage(List.of(), null));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "-1", "abc", "9223372036854775808"})
+    void refusesInvalidCursor(String cursor) {
         client.get()
-                .uri("/api/links?page={page}", page)
+                .uri("/api/links?cursor={cursor}", cursor)
                 .exchange()
                 .expectStatus()
                 .isBadRequest()
@@ -115,8 +131,12 @@ class ListLinksTest {
                 .getResponseBody());
     }
 
-    private LinkPage page(int page) {
-        return get("/api/links?page=" + page);
+    private LinkPage firstPage() {
+        return get("/api/links");
+    }
+
+    private LinkPage pageAfter(LinkPage page) {
+        return get("/api/links?cursor=" + Objects.requireNonNull(page.nextCursor()));
     }
 
     private LinkPage get(String uri) {
@@ -130,5 +150,7 @@ class ListLinksTest {
                 .getResponseBody());
     }
 
-    record LinkPage(List<Map<String, @Nullable Object>> items, boolean hasNext) {}
+    record LinkPage(
+            List<Map<String, @Nullable Object>> items,
+            @Nullable Long nextCursor) {}
 }
