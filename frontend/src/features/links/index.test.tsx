@@ -62,6 +62,11 @@ function button(name: string) {
   return screen.getByRole('button', { name })
 }
 
+function listStatus() {
+  const list = screen.getByRole('region', { name: 'Links criados' })
+  return within(list).getByRole('status').textContent
+}
+
 function returnToTab() {
   fireEvent.focus(window)
   fireEvent(document, new Event('visibilitychange'))
@@ -71,7 +76,7 @@ describe('lista', () => {
   it('avisa que está carregando e depois mostra os dados do link', async () => {
     const server = stubServer()
     render(<Links />)
-    expect(screen.getByRole('status').textContent).toBe('Carregando…')
+    expect(listStatus()).toBe('Carregando…')
 
     await server.answer(
       0,
@@ -86,7 +91,7 @@ describe('lista', () => {
     expect(item.textContent).toContain('1.234 cliques')
     expect(item.textContent).toContain('Criado em 20/12/2026, 10:00')
     expect(item.textContent).toContain('Expira em 02/01/2999, 00:04')
-    expect(screen.getByRole('status').textContent).toBe('')
+    expect(listStatus()).toBe('')
     expect(screen.queryByRole('navigation')).toBeNull()
   })
 
@@ -126,7 +131,7 @@ describe('lista', () => {
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Links criados' }))
     await server.answer(1, page([linkJson({ code: 'antigo' })]))
 
-    expect(screen.getByRole('status').textContent).toBe('Página 2')
+    expect(listStatus()).toBe('Página 2')
     expect(screen.getByRole('link').textContent).toContain('/r/antigo')
     expect(screen.queryByRole('button', { name: 'Próxima página' })).toBeNull()
 
@@ -164,5 +169,157 @@ describe('lista', () => {
     await server.answer(1, page([linkJson({ code: 'atrasada' })]))
 
     expect(screen.getByRole('link').textContent).toContain('/r/segunda')
+  })
+})
+
+describe('criação', () => {
+  const field = (name: RegExp) => screen.getByLabelText<HTMLInputElement>(name)
+  const urlField = () => field(/URL de destino/)
+  const expiryField = () => field(/Expira em/)
+  const posts = (calls: Call[]) => calls.filter((call) => call.method === 'POST')
+
+  async function submitUrl(url: string) {
+    await userEvent.type(urlField(), url)
+    await userEvent.click(button('Encurtar'))
+  }
+
+  it('cria o link, mostra o endereço curto e atualiza a lista', async () => {
+    const server = await renderWithPage(page([]))
+    fireEvent.change(expiryField(), { target: { value: '2030-01-02T10:30' } })
+
+    await submitUrl('  https://exemplo.com/novo ')
+    expect(server.calls[1]?.body).toEqual({
+      url: 'https://exemplo.com/novo',
+      expiresAt: '2030-01-02T13:30:00.000Z',
+    })
+    const created = linkJson({ code: 'novo99' })
+    await server.answer(1, json(created, 201))
+
+    const result = screen.getByRole('group', { name: 'Link criado' })
+    expect(within(result).getByRole('link').textContent).toBe('http://localhost:3000/r/novo99')
+    expect(urlField().value).toBe('')
+    expect(expiryField().value).toBe('')
+
+    expect(server.calls[2]?.path).toBe('/api/links?page=0')
+    await server.answer(2, page([created]))
+    expect(screen.getByRole('listitem').textContent).toContain('/r/novo99')
+  })
+
+  it('não envia duas vezes', async () => {
+    const server = await renderWithPage(page([]))
+
+    await submitUrl('https://exemplo.com')
+    await userEvent.click(button('Encurtando…'))
+    await userEvent.type(urlField(), '{Enter}')
+
+    expect(posts(server.calls)).toHaveLength(1)
+  })
+
+  it('mostra o erro da API junto do campo e mantém o que foi digitado', async () => {
+    const server = await renderWithPage(page([]))
+
+    await submitUrl('exemplo')
+    const errors = [{ field: 'url', message: 'Informe uma URL http ou https.' }]
+    await server.answer(1, json({ errors }, 400))
+
+    expect(urlField().getAttribute('aria-invalid')).toBe('true')
+    const description = urlField().getAttribute('aria-describedby') ?? ''
+    expect(document.getElementById(description)?.textContent).toBe('Informe uma URL http ou https.')
+    expect(expiryField().getAttribute('aria-invalid')).toBeNull()
+    expect(document.activeElement).toBe(urlField())
+    expect(urlField().value).toBe('exemplo')
+  })
+
+  it('leva o foco à expiração quando só ela foi recusada', async () => {
+    const server = await renderWithPage(page([]))
+
+    await submitUrl('https://exemplo.com')
+    const errors = [{ field: 'expiresAt', message: 'A data precisa estar no futuro.' }]
+    await server.answer(1, json({ errors }, 400))
+
+    expect(document.activeElement).toBe(expiryField())
+    expect(screen.getByText('A data precisa estar no futuro.')).toBeDefined()
+  })
+
+  it('mostra no formulário o erro de um campo que não existe na tela', async () => {
+    const server = await renderWithPage(page([]))
+
+    await submitUrl('https://exemplo.com')
+    const errors = [{ field: 'body', message: 'Pedido inválido.' }]
+    await server.answer(1, json({ errors }, 400))
+
+    expect(screen.getByRole('alert').textContent).toBe('Pedido inválido.')
+  })
+
+  it('não cria link com a data pela metade', async () => {
+    const server = await renderWithPage(page([]))
+    vi.spyOn(expiryField(), 'validity', 'get').mockReturnValue({
+      ...expiryField().validity,
+      valid: false,
+      badInput: true,
+    })
+
+    await submitUrl('https://exemplo.com')
+
+    expect(posts(server.calls)).toHaveLength(0)
+    expect(screen.getByText('Preencha a data e a hora, ou limpe o campo.')).toBeDefined()
+  })
+
+  it('avisa quando o servidor falha e permite enviar de novo', async () => {
+    const server = await renderWithPage(page([]))
+
+    await submitUrl('https://exemplo.com')
+    await server.answer(1, json({}, 500))
+    expect(screen.getByRole('alert').textContent).toContain('Não foi possível criar o link.')
+
+    await userEvent.click(button('Encurtar'))
+    expect(posts(server.calls)).toHaveLength(2)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('ignora a resposta que chega depois de sair da tela', async () => {
+    const server = stubServer()
+    const { unmount } = render(<Links />)
+    await server.answer(0, page([]))
+    await submitUrl('https://exemplo.com')
+
+    unmount()
+    await server.answer(1, json(linkJson(), 201))
+
+    expect(server.calls).toHaveLength(2)
+  })
+})
+
+describe('cópia', () => {
+  async function createLink() {
+    const server = await renderWithPage(page([]))
+    await userEvent.type(screen.getByLabelText(/URL de destino/), 'https://exemplo.com')
+    await userEvent.click(button('Encurtar'))
+    await server.answer(1, json(linkJson(), 201))
+  }
+
+  function stubClipboard(clipboard: Pick<Clipboard, 'writeText'> | undefined) {
+    vi.stubGlobal('navigator', Object.create(navigator, { clipboard: { value: clipboard } }))
+  }
+
+  it('copia o endereço curto e confirma', async () => {
+    await createLink()
+    const writeText = vi.fn(() => Promise.resolve())
+    stubClipboard({ writeText })
+
+    fireEvent.click(button('Copiar'))
+
+    expect(await screen.findByText('Link copiado.')).toBeDefined()
+    expect(writeText).toHaveBeenCalledWith('http://localhost:3000/r/abc123')
+  })
+
+  it('sem área de transferência, avisa e deixa o link selecionado', async () => {
+    await createLink()
+    stubClipboard(undefined)
+
+    fireEvent.click(button('Copiar'))
+
+    expect(await screen.findByText(/Não foi possível copiar/)).toBeDefined()
+    expect(getSelection()?.toString()).toBe('http://localhost:3000/r/abc123')
   })
 })

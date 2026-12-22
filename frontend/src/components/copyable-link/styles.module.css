@@ -1,0 +1,29 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.link {
+  flex: 1 1 14rem;
+  color: var(--accent);
+  font-size: 1.125rem;
+  font-weight: var(--weight-strong);
+  overflow-wrap: anywhere;
+}
+
+.message {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.message:empty {
+  position: absolute;
+}
+
+.message[data-state='blocked'] {
+  color: var(--danger);
+}
