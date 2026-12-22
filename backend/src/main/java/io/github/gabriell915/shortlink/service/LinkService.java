@@ -3,6 +3,7 @@ package io.github.gabriell915.shortlink.service;
 import io.github.gabriell915.shortlink.domain.Link;
 import io.github.gabriell915.shortlink.domain.LinkRepository;
 import io.github.gabriell915.shortlink.service.dto.LinkDto;
+import io.github.gabriell915.shortlink.service.exception.LinkNotFoundException;
 import java.time.Clock;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -34,6 +35,10 @@ public class LinkService {
                 }
             }
         }
+    }
+
+    public LinkDto find(String code) {
+        return links.findByCode(code).map(LinkService::toDto).orElseThrow(LinkNotFoundException::new);
     }
 
     private static boolean isCodeCollision(DataIntegrityViolationException exception) {

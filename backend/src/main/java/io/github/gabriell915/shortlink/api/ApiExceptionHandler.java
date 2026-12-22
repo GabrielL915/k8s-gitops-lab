@@ -1,5 +1,6 @@
 package io.github.gabriell915.shortlink.api;
 
+import io.github.gabriell915.shortlink.service.exception.LinkNotFoundException;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
@@ -25,6 +26,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "Há campos inválidos na requisição.");
         problem.setProperty("errors", errors);
         return handleExceptionInternal(exception, problem, headers, status, request);
+    }
+
+    @ExceptionHandler(LinkNotFoundException.class)
+    ProblemDetail handleLinkNotFound() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Link não encontrado.");
     }
 
     @ExceptionHandler
