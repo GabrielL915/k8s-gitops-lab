@@ -106,3 +106,21 @@ Para apagar o Postgres local e os dados dele:
 ```bash
 docker compose down --volumes
 ```
+
+## Rodar o front
+
+Pré-requisitos: Node 22 e pnpm, com o backend na porta 8081.
+
+```bash
+cd frontend
+pnpm install
+pnpm dev
+```
+
+Abra http://localhost:5173. O Vite repassa `/api` e `/r` para o backend, então tudo responde na mesma origem, como em produção.
+
+Antes de abrir um PR, rode o mesmo comando do CI:
+
+```bash
+pnpm verify
+```
