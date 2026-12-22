@@ -1,0 +1,26 @@
+:root {
+  --color-background: #fafaf9;
+  --color-text: #1c1917;
+  --font-body: system-ui, sans-serif;
+  --page-width: 45rem;
+  --space-page: 2rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+.page {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: var(--space-page);
+}
