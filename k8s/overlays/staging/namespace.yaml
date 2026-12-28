@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: staging
+  labels:
+    # O cluster recusa pod que rode como root ou peça permissão extra.
+    pod-security.kubernetes.io/enforce: restricted

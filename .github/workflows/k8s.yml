@@ -1,0 +1,58 @@
+name: k8s
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - k8s/**
+      - cluster/**
+      - .github/workflows/k8s.yml
+  pull_request:
+    paths:
+      - k8s/**
+      - cluster/**
+      - .github/workflows/k8s.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [staging, prod]
+    env:
+      ENVIRONMENT: ${{ matrix.environment }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instala o k3d
+        env:
+          K3D_VERSION: v5.9.0
+          K3D_SHA256: 06d8f25bc3a971c4eb29e0ff08429b180402db0f4dec838c9eac427e296800a0
+        run: |
+          curl --fail --silent --show-error --location --output k3d \
+            "https://github.com/k3d-io/k3d/releases/download/$K3D_VERSION/k3d-linux-amd64"
+          echo "$K3D_SHA256  k3d" | sha256sum --check
+          sudo install k3d /usr/local/bin/k3d
+          rm k3d
+      - name: Sobe o cluster
+        run: k3d cluster create --config cluster/k3d.yaml
+      - name: Instala o ambiente
+        run: |
+          k8s/create-secret.sh "$ENVIRONMENT"
+          kubectl apply --kustomize "k8s/overlays/$ENVIRONMENT"
+          kubectl rollout status statefulset/postgres --namespace "$ENVIRONMENT" --timeout 180s
+      - name: Mostra o que falhou
+        if: failure()
+        run: |
+          kubectl get all,pvc,ingress --namespace "$ENVIRONMENT"
+          kubectl get events --namespace "$ENVIRONMENT" --sort-by .lastTimestamp

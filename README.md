@@ -9,7 +9,7 @@ A aplicação é um encurtador de links com React, Spring Boot e Postgres. Ela �
 ## Status
 
 - [x] **Fase 0:** ferramentas e cluster local
-- [ ] **Fase 1:** API, front, imagens e testes no CI
+- [x] **Fase 1:** API, front, imagens e testes no CI
 - [ ] **Fase 2:** manifests, Postgres, ingress e autoscaling
 - [ ] **Fase 3:** Argo CD, deploy automático em staging e promoção para prod
 - [ ] **Fase 4:** métricas, dashboards e alertas
@@ -63,6 +63,22 @@ Para apagar tudo:
 ```bash
 k3d cluster delete lab
 ```
+
+## Instalar um ambiente no cluster
+
+`staging` e `prod` são namespaces do mesmo cluster, cada um com o próprio Postgres e a própria senha. O que é igual nos dois fica em `k8s/base`, e o que muda fica em `k8s/overlays`.
+
+Com o cluster no ar, rode na raiz do repositório:
+
+```bash
+k8s/create-secret.sh staging
+kubectl apply --kustomize k8s/overlays/staging
+kubectl get pods --namespace staging
+```
+
+O primeiro comando sorteia a senha do Postgres e a guarda só no cluster. Rodar de novo não troca a senha. Para `prod`, troque o nome nos três comandos.
+
+Apagar o pod do Postgres não apaga os dados, porque eles ficam em um volume. Apagar o namespace ou o cluster apaga tudo. O volume fica no disco de um nó do k3d: se esse nó cair, o Postgres espera ele voltar.
 
 ## Rodar o backend
 
