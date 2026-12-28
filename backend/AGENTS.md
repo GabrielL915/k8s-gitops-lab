@@ -41,7 +41,7 @@ Todas quebram o build, em código de produção e de teste. As de arquitetura va
 | `requestsDeclareWhatIsRequired` | Cada campo recebido em `@RequestBody` diz se é obrigatório: `@NotNull`, `@NotBlank`, `@NotEmpty`, restrição nossa que inclua uma delas, tipo primitivo ou `@Nullable` |
 | `servicesReturnNoEntities` | Caso de uso devolve record de `service.dto`, e a entidade não chega ao controller |
 
-As de arquitetura ficam em `ArchitectureRules`. Regra nova entra com um exemplo em `architecture/valid` e outro em `architecture/invalid`. O `PostgresConfiguration` dos testes esconde essas entidades de exemplo do Hibernate.
+As de arquitetura ficam em `ArchitectureTest`. Nenhum teste confere as próprias regras. Ao criar ou mudar uma, quebre-a de propósito no código, veja o build falhar e desfaça.
 
 ## O que o build não vê
 
