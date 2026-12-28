@@ -1,6 +1,7 @@
 package io.github.gabriell915.shortlink.architecture;
 
 import static com.tngtech.archunit.base.DescribedPredicate.describe;
+import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaAccess.Predicates.target;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
@@ -32,38 +33,52 @@ import org.springframework.beans.factory.annotation.Autowired;
 class ArchitectureTest {
 
     private static final String ROOT = "io.github.gabriell915.shortlink";
-    private static final String API = ROOT + ".api..";
-    private static final String SERVICE = ROOT + ".service..";
-    private static final String DOMAIN = ROOT + ".domain..";
-    private static final String DTO = ROOT + ".service.dto..";
+    private static final String HTTP = ROOT + ".*.http..";
+    private static final String SERVICE = ROOT + ".*.service..";
+    private static final String REPOSITORY = ROOT + ".*.repository..";
+    private static final String DOMAIN = ROOT + ".*.domain..";
+    private static final String DTO = ROOT + ".*.service.dto..";
+    private static final String SHARED = ROOT + ".shared..";
 
     @ArchTest
     static final ArchRule layersPointInward = layeredArchitecture()
             .consideringOnlyDependenciesInLayers()
-            .layer("api")
-            .definedBy(API)
+            .layer("http")
+            .definedBy(HTTP)
             .layer("service")
             .definedBy(SERVICE)
+            .layer("repository")
+            .definedBy(REPOSITORY)
             .layer("domain")
             .definedBy(DOMAIN)
-            .whereLayer("api")
+            .whereLayer("http")
             .mayOnlyAccessLayers("service")
             .whereLayer("service")
+            .mayOnlyAccessLayers("repository", "domain")
+            .whereLayer("repository")
             .mayOnlyAccessLayers("domain")
             .whereLayer("domain")
             .mayNotAccessAnyLayer()
-            .as("`api` só usa `service`, `service` só usa `domain`, e `domain` não usa nenhuma das duas. "
-                    + "Se o controller precisa de um dado, crie um caso de uso em `service` "
-                    + "que devolva um record de `service.dto`.");
+            .as("`http` só usa `service`, `service` usa `repository` e `domain`, `repository` só usa `domain`, "
+                    + "e `domain` não usa nenhuma das outras. Se o controller precisa de um dado, crie um caso de uso "
+                    + "em `service` que devolva um record de `service.dto`.");
+
+    @ArchTest
+    static final ArchRule sharedKnowsNoFeature = noClasses()
+            .that()
+            .resideInAPackage(SHARED)
+            .should()
+            .dependOnClassesThat(resideInAPackage(ROOT + "..").and(not(resideInAPackage(SHARED))))
+            .as("`shared` não usa nenhum assunto, como `link`. O que só serve a um assunto fica na pasta dele.");
 
     @ArchTest
     static final ArchRule classesLiveInALayer = classes()
             .should()
-            .resideInAnyPackage(API, SERVICE, DOMAIN)
+            .resideInAnyPackage(HTTP, SERVICE, REPOSITORY, DOMAIN, SHARED)
             .orShould()
             .be(ShortlinkApplication.class)
-            .as("Classe fica em `api` (HTTP), `service` (casos de uso) ou `domain` (entidades e repositórios). "
-                    + "No pacote raiz fica só a classe da aplicação.");
+            .as("Classe fica na pasta do assunto, em `http`, `service`, `repository` ou `domain`, "
+                    + "ou em `shared` se serve a todos. No pacote raiz fica só a classe da aplicação.");
 
     @ArchTest
     static final ArchRule dependenciesArriveByConstructor = CompositeArchRule.of(NO_CLASSES_SHOULD_USE_FIELD_INJECTION)
@@ -83,12 +98,12 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule exceptionTextStaysInside = noClasses()
             .that()
-            .resideInAPackage(API)
+            .resideInAPackage(HTTP)
             .should()
             .accessTargetWhere(target(owner(assignableTo(Throwable.class)))
                     .and(target(nameMatching("getMessage|getLocalizedMessage|toString"))))
             .as("O texto da exceção não vai para o cliente, porque pode expor SQL e nomes internos. "
-                    + "O handler em `api` devolve um `ProblemDetail` com texto escrito para quem chama. "
+                    + "O handler em `shared.http` devolve um `ProblemDetail` com texto escrito para quem chama. "
                     + "Para registrar a falha, passe a exceção inteira ao logger.");
 
     @ArchTest
@@ -106,7 +121,7 @@ class ArchitectureTest {
     static final ArchRule requestsDeclareWhatIsRequired = methods()
             .that()
             .areDeclaredInClassesThat()
-            .resideInAPackage(API)
+            .resideInAPackage(HTTP)
             .should(new RequiredOrNullableComponents())
             .as("Cada componente do record recebido em `@RequestBody` diz se é obrigatório. "
                     + "Obrigatório leva `@NotNull`, `@NotBlank`, `@NotEmpty` ou uma restrição nossa que inclua "

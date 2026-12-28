@@ -10,17 +10,32 @@ Os testes sobem um Postgres em contêiner, então o Docker precisa estar rodando
 
 Se só o formato falhar, `./mvnw spotless:apply` corrige.
 
-## Camadas
+## Pastas
 
-`api` -> `service` -> `domain`, dentro de `io.github.gabriell915.shortlink`. Crie o pacote junto com a primeira classe dele.
+Dentro de `io.github.gabriell915.shortlink`, a primeira divisão é por assunto, e cada assunto tem as próprias camadas. Um assunto novo ganha uma pasta ao lado de `link`. Crie cada pacote junto com a primeira classe dele.
 
-| Pacote | O que fica nele |
+```text
+link/
+  http/         controllers, records de requisição e restrições de validação
+  service/      casos de uso e mappers
+    dto/        records que entram e saem dos casos de uso
+    exception/  exceções dos casos de uso, que estendem ApplicationException
+  domain/       entidades e as regras delas
+  repository/   acesso ao banco
+shared/
+  error/        ApplicationException e os motivos de falha (Reason)
+  http/         handler que transforma exceção em resposta HTTP
+  time/         relógio da aplicação
+```
+
+| Camada | Pode usar |
 | --- | --- |
-| `api` | Controllers, records de requisição, restrições de validação e handlers de exceção |
-| `service` | Casos de uso e mappers |
-| `service.dto` | Records que entram e saem dos casos de uso |
-| `service.exception` | Exceções dos casos de uso. Estendem `ApplicationException`, e o handler de `api` escolhe o status HTTP pelo `Reason` |
-| `domain` | Entidades e repositórios |
+| `http` | `service` |
+| `service` | `domain` e `repository` |
+| `repository` | `domain` |
+| `domain` | nenhuma das outras |
+
+Todas podem usar `shared.error` e `shared.time`. `shared` não usa nenhum assunto. Código só vai para `shared` quando não fala de um assunto específico.
 
 ## Regras
 
@@ -32,8 +47,9 @@ Todas quebram o build, em código de produção e de teste. As de arquitetura va
 | `-Xlint:all` com `-Werror` | Nenhum aviso do compilador fica para depois. Exceção nova precisa de `serialVersionUID` |
 | Error Prone | Bug conhecido, como exceção criada e não lançada, não compila |
 | NullAway | Todo tipo é não nulo. O que pode ser nulo leva `@Nullable` do JSpecify, e quem usa precisa tratar |
-| `layersPointInward` | A camada só usa a seguinte: trocar o banco não mexe no controller |
-| `classesLiveInALayer` | Toda classe está em uma camada, então nenhuma escapa das outras regras |
+| `layersPointInward` | A camada só usa as da tabela acima: trocar o banco não mexe no controller |
+| `sharedKnowsNoFeature` | `shared` serve a qualquer assunto, porque não depende de nenhum |
+| `classesLiveInALayer` | Toda classe está em uma camada ou em `shared`, então nenhuma escapa das outras regras |
 | `dependenciesArriveByConstructor` | A classe mostra do que precisa e o teste a cria com `new` |
 | `dtosAreRecords` | DTO não muda depois de criado |
 | `exceptionTextStaysInside` | A resposta HTTP não expõe SQL nem nomes internos |
