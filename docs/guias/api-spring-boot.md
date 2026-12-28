@@ -26,11 +26,19 @@ A API cria um link curto, que pode ter data de expiração, lista os links e red
 
 `GET /r/{code}`:
 
-1. `LinkService.open` chama `LinkRepository.countClick`, um único `UPDATE` que soma um clique só se o link existe e ainda vale na hora do `Clock`.
-2. Se o `UPDATE` alterou a linha, o `returning` já devolve a URL de destino, e o controller responde 302 com ela em `Location`.
-3. Se não alterou nenhuma, o serviço consulta se o código existe. Se existe, o link expirou e a resposta é 410. Se não, é 404.
+1. `LinkService.open` busca o link em `findActive`. Se o código não existe, a resposta é 404. Se `Link.isExpiredAt` diz que ele expirou na hora do `Clock`, é 410.
+2. `LinkRepository.countClick` soma o clique com um `UPDATE`, sem ler o valor antes. A soma acontece no Postgres, então dois acessos ao mesmo tempo contam dois cliques.
+3. O controller responde 302 com a URL de destino em `Location`.
 
-`HEAD /r/{code}` dá as mesmas respostas por `LinkService.preview`, sem contar o clique. Sem uma rota própria, o Spring atenderia `HEAD` com o método de `GET`, e a contagem subiria sem ninguém abrir o link.
+A regra de expiração fica só em `Link`. Conferir antes de somar é seguro porque `expiresAt` não muda depois que o link é criado.
+
+`HEAD /r/{code}` dá as mesmas respostas por `LinkService.preview`, que usa o mesmo `findActive` e não conta o clique. Sem uma rota própria, o Spring atenderia `HEAD` com o método de `GET`, e a contagem subiria sem ninguém abrir o link.
+
+## O caminho de um erro
+
+Cada falha prevista é uma exceção que estende `ApplicationException`, com um motivo (`Reason`) e o texto que o cliente pode ler. `ApiExceptionHandler` transforma o motivo em status HTTP. Um erro novo com um motivo que já existe só precisa da classe da exceção. Com um motivo novo, o `switch` do handler não compila até alguém escolher o status.
+
+Qualquer outra exceção vira 500 com um texto genérico, e o detalhe fica só no log.
 
 ## O caminho da lista
 
@@ -61,8 +69,8 @@ O serviço busca 21 links e usa o último só para saber se existe outra página
 | `@Service`, `@Component` | Registram a classe para o Spring criar e injetar. A diferença entre as duas é só de intenção |
 | `@Entity`, `@Id`, `@GeneratedValue` | Ligam a classe à tabela e deixam o Postgres gerar o `id` |
 | `@Column` | Repete na classe os limites da tabela: coluna obrigatória, tamanho máximo e valor que não muda depois de gravado |
-| `@Query` | Define o `INSERT` de `insertIfCodeIsFree` e o `UPDATE` de `countClick`, que o nome do método não conseguiria descrever. `nativeQuery` indica SQL do Postgres |
-| `@Modifying` | Avisa que o `INSERT` altera dados e faz o método devolver quantas linhas mudaram. `countClick` fica sem ela porque o `returning` devolve a URL, como uma consulta |
+| `@Query` | Define o `INSERT` de `insertIfCodeIsFree` e o `UPDATE` de `countClick`, que o nome do método não conseguiria descrever. `nativeQuery` indica SQL do Postgres, e `:#{#link.code}` lê um campo do `Link` recebido |
+| `@Modifying` | Avisa que o comando altera dados. O método pode devolver quantas linhas mudaram, como em `insertIfCodeIsFree` |
 | `@Transactional` | Faz de cada caso de uso do serviço uma transação. `readOnly = true` marca os que só leem |
 
 `LinkRepository` não precisa de anotação na interface: basta estender `JpaRepository`. O Spring Data cria a implementação e monta a consulta de `findByCode` pelo nome do método.

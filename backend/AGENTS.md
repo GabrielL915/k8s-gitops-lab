@@ -19,7 +19,7 @@ Se só o formato falhar, `./mvnw spotless:apply` corrige.
 | `api` | Controllers, records de requisição, restrições de validação e handlers de exceção |
 | `service` | Casos de uso e mappers |
 | `service.dto` | Records que entram e saem dos casos de uso |
-| `service.exception` | Exceções dos casos de uso |
+| `service.exception` | Exceções dos casos de uso. Estendem `ApplicationException`, e o handler de `api` escolhe o status HTTP pelo `Reason` |
 | `domain` | Entidades e repositórios |
 
 ## Regras
@@ -49,7 +49,7 @@ Confira no review:
 
 - Caso de uso que declara `Object` ou um tipo genérico `T` como retorno ainda pode devolver uma entidade. Declare o record.
 - `@RequestBody` sem `@Valid` compila, e as restrições do record não rodam.
-- `"" + exception` e `String.valueOf(exception)` passam e também carregam o texto da exceção. O handler escreve o próprio texto.
+- `"" + exception` e `String.valueOf(exception)` passam e também carregam o texto da exceção. O handler escreve o próprio texto ou usa `publicMessage()`, que não pode levar detalhe interno.
 
 ## Exceção a uma regra
 

@@ -35,9 +35,7 @@ public class LinkService {
     public LinkDto create(String url, @Nullable Instant expiresAt) {
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             Link link = new Link(codes.next(), url, clock.instant(), expiresAt);
-            int inserted = links.insertIfCodeIsFree(
-                    link.getCode(), link.getTargetUrl(), link.getCreatedAt(), link.getExpiresAt());
-            if (inserted == 1) {
+            if (links.insertIfCodeIsFree(link) == 1) {
                 return toDto(link);
             }
         }
@@ -55,17 +53,22 @@ public class LinkService {
 
     @Transactional
     public String open(String code) {
-        return links.countClick(code, clock.instant())
-                .orElseThrow(() -> links.existsByCode(code) ? new LinkExpiredException() : new LinkNotFoundException());
+        Link link = findActive(code);
+        links.countClick(code);
+        return link.getTargetUrl();
     }
 
     @Transactional(readOnly = true)
     public String preview(String code) {
+        return findActive(code).getTargetUrl();
+    }
+
+    private Link findActive(String code) {
         Link link = links.findByCode(code).orElseThrow(LinkNotFoundException::new);
         if (link.isExpiredAt(clock.instant())) {
             throw new LinkExpiredException();
         }
-        return link.getTargetUrl();
+        return link;
     }
 
     private static LinkDto toDto(Link link) {

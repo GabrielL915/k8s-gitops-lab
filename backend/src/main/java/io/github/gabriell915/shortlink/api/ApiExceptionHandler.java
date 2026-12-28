@@ -1,8 +1,6 @@
 package io.github.gabriell915.shortlink.api;
 
-import io.github.gabriell915.shortlink.service.exception.LinkExpiredException;
-import io.github.gabriell915.shortlink.service.exception.LinkNotFoundException;
-import io.github.gabriell915.shortlink.service.exception.NoFreeCodeException;
+import io.github.gabriell915.shortlink.service.exception.ApplicationException;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
@@ -47,22 +45,17 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(exception, invalidFields(status, errors), headers, status, request);
     }
 
-    @ExceptionHandler(LinkNotFoundException.class)
-    ProblemDetail handleLinkNotFound() {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Link não encontrado.");
-    }
-
-    @ExceptionHandler(NoFreeCodeException.class)
-    ProblemDetail handleNoFreeCode(NoFreeCodeException exception) {
-        logger.error("Nenhum código livre depois de todas as tentativas", exception);
-        return ProblemDetail.forStatusAndDetail(
-                HttpStatus.SERVICE_UNAVAILABLE,
-                "Não foi possível gerar um código para o link. Tente de novo em instantes.");
-    }
-
-    @ExceptionHandler(LinkExpiredException.class)
-    ProblemDetail handleLinkExpired() {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.GONE, "Link expirado.");
+    @ExceptionHandler
+    ProblemDetail handleApplication(ApplicationException exception) {
+        HttpStatus status = switch (exception.reason()) {
+            case NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case EXPIRED -> HttpStatus.GONE;
+            case UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
+        };
+        if (status.is5xxServerError()) {
+            logger.error("Falha prevista ao atender a requisição", exception);
+        }
+        return ProblemDetail.forStatusAndDetail(status, exception.publicMessage());
     }
 
     @ExceptionHandler

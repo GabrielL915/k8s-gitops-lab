@@ -2,8 +2,12 @@ package io.github.gabriell915.shortlink.service.exception;
 
 import java.io.Serial;
 
-public class LinkNotFoundException extends RuntimeException {
+public class LinkNotFoundException extends ApplicationException {
 
     @Serial
     private static final long serialVersionUID = 1L;
+
+    public LinkNotFoundException() {
+        super(Reason.NOT_FOUND, "Link não encontrado.");
+    }
 }
