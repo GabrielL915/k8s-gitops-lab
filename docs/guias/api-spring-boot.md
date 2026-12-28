@@ -2,12 +2,25 @@
 
 A API cria um link curto, que pode ter data de expiração, lista os links e redireciona quem abre um deles, contando o clique. Os caminhos abaixo partem de `backend/src/main/java/io/github/gabriell915/shortlink/`.
 
+## Como as pastas se dividem
+
+Tudo que é de link fica em `link/`, e o que serviria a qualquer assunto fica em `shared/`. Dentro de `link/`, cada camada tem um trabalho:
+
+| Pasta | Trabalho |
+| --- | --- |
+| `http` | Recebe a requisição, valida o formato e monta a resposta |
+| `service` | Executa cada caso de uso, como criar ou abrir um link |
+| `domain` | Guarda o link e as regras dele, como saber se expirou |
+| `repository` | Lê e grava no Postgres |
+
+O `ArchitectureTest` quebra o build quando uma camada usa outra que não deveria. O [`AGENTS.md` do backend](../../backend/AGENTS.md) mostra quem pode usar quem.
+
 ## Por onde começar
 
-1. `CreateLinkTest`, `RedirectTest`, `ExpirationTest` e `ListLinksTest`, em `backend/src/test`: mostram o que a API promete, por HTTP.
-2. `api/LinkController`: as rotas.
-3. `service/LinkService`: a regra de negócio.
-4. `domain/Link` e os arquivos de `db/migration`: a tabela e a classe que a representa. A V2 acrescenta colunas em vez de editar a V1, porque o Flyway recusa uma migração que mudou depois de aplicada.
+1. `CreateLinkTest`, `RedirectTest`, `ExpirationTest` e `ListLinksTest`, na pasta `link` de `backend/src/test`: mostram o que a API promete, por HTTP.
+2. `link/http/LinkController`: as rotas.
+3. `link/service/LinkService`: a regra de negócio.
+4. `link/domain/Link` e os arquivos de `db/migration`: a tabela e a classe que a representa. A V2 acrescenta colunas em vez de editar a V1, porque o Flyway recusa uma migração que mudou depois de aplicada.
 5. `CodeCollisionTest`: o que acontece quando dois links sorteiam o mesmo código.
 
 ## O caminho de um POST
@@ -53,7 +66,8 @@ O serviço busca 21 links e usa o último só para saber se existe outra página
 | Anotação | Efeito aqui |
 | --- | --- |
 | `@SpringBootApplication` | Liga a configuração automática e procura componentes a partir deste pacote |
-| `@Bean` | Registra o `Clock`, uma classe do Java que o Spring não encontraria sozinho, e faz a validação usar esse mesmo relógio |
+| `@Configuration` | Marca a classe que só existe para declarar `@Bean` |
+| `@Bean` | Em `shared/time/ClockConfiguration`, registra o `Clock`, uma classe do Java que o Spring não encontraria sozinho, e faz a validação usar esse mesmo relógio |
 | `@RestController` | Recebe HTTP e escreve o retorno dos métodos como JSON |
 | `@PostMapping`, `@GetMapping` | Ligam método HTTP e caminho a um método Java |
 | `@RequestMapping` | Faz o mesmo para `HEAD`, que não tem anotação própria |
