@@ -50,9 +50,11 @@ jobs:
         run: |
           k8s/create-secret.sh "$ENVIRONMENT"
           kubectl apply --kustomize "k8s/overlays/$ENVIRONMENT"
-          kubectl rollout status statefulset/postgres --namespace "$ENVIRONMENT" --timeout 180s
+      - name: Testa pelo ingress
+        run: k8s/smoke-test.sh "$ENVIRONMENT"
       - name: Mostra o que falhou
         if: failure()
         run: |
           kubectl get all,pvc,ingress --namespace "$ENVIRONMENT"
           kubectl get events --namespace "$ENVIRONMENT" --sort-by .lastTimestamp
+          kubectl logs deployment/backend --namespace "$ENVIRONMENT" --tail 100

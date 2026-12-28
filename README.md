@@ -54,7 +54,7 @@ k3d cluster create --config cluster/k3d.yaml
 kubectl get nodes
 ```
 
-Devem aparecer três nós com status `Ready`. O ingress responde em http://localhost:8080 e devolve 404 enquanto não houver aplicação instalada.
+Devem aparecer três nós com status `Ready`. O ingress responde em http://localhost:8080. Devolver 404 nesse endereço é o esperado: cada ambiente tem o próprio.
 
 > **No WSL2:** mantenha um terminal do Ubuntu aberto enquanto usa o cluster. Sem nenhum aberto, o Windows desliga o WSL em segundos e o cluster cai junto (`Unable to connect` no navegador). Ao reabrir, ele volta sozinho em um ou dois minutos.
 
@@ -73,8 +73,17 @@ Com o cluster no ar, rode na raiz do repositório:
 ```bash
 k8s/create-secret.sh staging
 kubectl apply --kustomize k8s/overlays/staging
-kubectl get pods --namespace staging
+k8s/smoke-test.sh staging
 ```
+
+O último comando espera tudo subir, cria um link e confere se ele redireciona. Depois disso, abra no navegador:
+
+| Ambiente | Endereço |
+|---|---|
+| `staging` | http://staging.shortlink.localhost:8080 |
+| `prod` | http://shortlink.localhost:8080 |
+
+O ingress manda `/api` e `/r` para o backend e o resto para o front.
 
 O primeiro comando sorteia a senha do Postgres e a guarda só no cluster. Rodar de novo não troca a senha. Para `prod`, troque o nome nos três comandos.
 
@@ -157,4 +166,4 @@ O teste sobe a imagem com as restrições que ela terá no cluster: disco só de
 
 O CI faz o mesmo em cada PR. Depois do merge na `main`, ele publica a imagem testada em `ghcr.io/gabriell915/k8s-gitops-lab/backend` ou `ghcr.io/gabriell915/k8s-gitops-lab/frontend`. A tag é o SHA completo do commit. Não existe `latest`, então a tag sempre diz qual código está rodando.
 
-A imagem do front só entrega arquivos. No cluster, quem encaminha `/api` e `/r` para o backend é o ingress, na fase 2.
+A imagem do front só entrega arquivos. No cluster, quem encaminha `/api` e `/r` para o backend é o ingress.
