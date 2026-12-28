@@ -33,6 +33,15 @@ spec:
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
+      # Prefere um nó diferente para cada réplica, mas aceita repetir se faltar espaço.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: frontend
+          matchLabelKeys: [pod-template-hash]
       securityContext:
         runAsNonRoot: true
         seccompProfile:

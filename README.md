@@ -10,7 +10,7 @@ A aplicação é um encurtador de links com React, Spring Boot e Postgres. Ela �
 
 - [x] **Fase 0:** ferramentas e cluster local
 - [x] **Fase 1:** API, front, imagens e testes no CI
-- [ ] **Fase 2:** manifests, Postgres, ingress e autoscaling
+- [x] **Fase 2:** manifests, Postgres, ingress e autoscaling
 - [ ] **Fase 3:** Argo CD, deploy automático em staging e promoção para prod
 - [ ] **Fase 4:** métricas, dashboards e alertas
 - [ ] **Fase 5:** runbook com seis falhas simuladas
@@ -88,6 +88,25 @@ O ingress manda `/api` e `/r` para o backend e o resto para o front.
 O primeiro comando sorteia a senha do Postgres e a guarda só no cluster. Rodar de novo não troca a senha. Para `prod`, troque o nome nos três comandos.
 
 Apagar o pod do Postgres não apaga os dados, porque eles ficam em um volume. Apagar o namespace ou o cluster apaga tudo. O volume fica no disco de um nó do k3d: se esse nó cair, o Postgres espera ele voltar.
+
+### Ver o autoscaling
+
+A API ganha pods quando a média de CPU passa de 70% do que cada um pede, até o máximo de três. `staging` parte de um pod e `prod`, de dois.
+
+Em um terminal, acompanhe:
+
+```bash
+kubectl get hpa,pods --namespace staging --watch
+```
+
+Em outro, gere carga por dois minutos:
+
+```bash
+timeout 120 bash -c 'yes http://staging.shortlink.localhost:8080/api/links |
+  xargs -P 6 -n 40 curl --silent > /dev/null'
+```
+
+Os pods novos aparecem em cerca de um minuto. Depois que a carga acaba, o Kubernetes espera uns cinco minutos antes de reduzir, para não ficar subindo e descendo.
 
 ## Rodar o backend
 

@@ -35,6 +35,15 @@ spec:
       automountServiceAccountToken: false
       # Sem as variáveis que o Kubernetes cria para cada Service: a API usa DNS.
       enableServiceLinks: false
+      # Prefere um nó diferente para cada réplica, mas aceita repetir se faltar espaço.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: backend
+          matchLabelKeys: [pod-template-hash]
       securityContext:
         runAsNonRoot: true
         seccompProfile:
