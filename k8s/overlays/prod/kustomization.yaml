@@ -4,3 +4,9 @@ namespace: prod
 resources:
   - namespace.yaml
   - ../../base
+# Cada tag é o commit que gerou a imagem. O front e a API mudam em commits diferentes.
+images:
+  - name: ghcr.io/gabriell915/k8s-gitops-lab/backend
+    newTag: 31d24227871c119c66ebbc44cb4d9e2b432d50c9
+  - name: ghcr.io/gabriell915/k8s-gitops-lab/frontend
+    newTag: e94902621c12826fa554d88740f932ef7422fd32
