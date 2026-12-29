@@ -71,6 +71,7 @@ jobs:
       - name: Mostra o que falhou
         if: failure()
         run: |
+          kubectl get pods --all-namespaces --output wide
+          kubectl get events --all-namespaces --sort-by .lastTimestamp
           kubectl get all,pvc,ingress --namespace "$ENVIRONMENT"
-          kubectl get events --namespace "$ENVIRONMENT" --sort-by .lastTimestamp
           kubectl logs deployment/backend --namespace "$ENVIRONMENT" --tail 100
