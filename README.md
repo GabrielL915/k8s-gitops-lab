@@ -47,7 +47,7 @@ O deploy em staging é automático. Para chegar em prod, é preciso fazer merge 
 
 ## Subir o cluster
 
-Pré-requisitos: Linux ou WSL2 com Docker, [k3d](https://k3d.io) 5.9 e [kubectl](https://kubernetes.io/docs/tasks/tools/).
+Pré-requisitos: Linux ou WSL2 com Docker, [k3d](https://k3d.io) 5.9, [kubectl](https://kubernetes.io/docs/tasks/tools/), [Helm](https://helm.sh/docs/intro/install/) e [kubeseal](https://github.com/bitnami-labs/sealed-secrets/releases) 0.41.
 
 ```bash
 k3d cluster create --config cluster/k3d.yaml
@@ -71,7 +71,8 @@ k3d cluster delete lab
 Com o cluster no ar, rode na raiz do repositório:
 
 ```bash
-k8s/create-secret.sh staging
+k8s/platform/install.sh
+k8s/seal-password.sh staging
 kubectl apply --kustomize k8s/overlays/staging
 k8s/smoke-test.sh staging
 ```
@@ -85,7 +86,17 @@ O último comando espera tudo subir, cria um link e confere se ele redireciona. 
 
 O ingress manda `/api` e `/r` para o backend e o resto para o front.
 
-O primeiro comando sorteia a senha do Postgres e a guarda só no cluster. Rodar de novo não troca a senha. Para `prod`, troque o nome nos três comandos.
+Para `prod`, troque o nome nos três últimos comandos. O primeiro instala o Sealed Secrets e só precisa rodar uma vez por cluster.
+
+### A senha do banco
+
+A senha fica no Git, mas criptografada, em `k8s/overlays/<ambiente>/postgres-password.yaml`. Só o Sealed Secrets, que roda no cluster, tem a chave para abrir. Ele abre o arquivo e cria o `Secret` que a API e o Postgres leem.
+
+O `seal-password.sh` grava esse arquivo. Se o ambiente já tem senha, ele mantém a mesma. Se não tem, sorteia uma.
+
+Cada cluster tem a própria chave. Se você recriar o cluster, ou clonar este repositório, a senha que está aqui não abre: rode o `seal-password.sh` de novo.
+
+### Os dados
 
 Apagar o pod do Postgres não apaga os dados, porque eles ficam em um volume. Apagar o namespace ou o cluster apaga tudo. O volume fica no disco de um nó do k3d: se esse nó cair, o Postgres espera ele voltar.
 

@@ -44,11 +44,24 @@ jobs:
           echo "$K3D_SHA256  k3d" | sha256sum --check
           sudo install k3d /usr/local/bin/k3d
           rm k3d
+      - name: Instala o kubeseal
+        env:
+          KUBESEAL_VERSION: 0.41.2
+          KUBESEAL_SHA256: 666b5db6788ad1dedb56e2d97064e1cc3779aa77bbd6f4b56b62beeb1941ed79
+        run: |
+          curl --fail --silent --show-error --location --output kubeseal.tar.gz \
+            "https://github.com/bitnami-labs/sealed-secrets/releases/download/v$KUBESEAL_VERSION/kubeseal-$KUBESEAL_VERSION-linux-amd64.tar.gz"
+          echo "$KUBESEAL_SHA256  kubeseal.tar.gz" | sha256sum --check
+          sudo tar --extract --gzip --file kubeseal.tar.gz --directory /usr/local/bin kubeseal
+          rm kubeseal.tar.gz
       - name: Sobe o cluster
         run: k3d cluster create --config cluster/k3d.yaml
+      - name: Instala o Sealed Secrets
+        run: k8s/platform/install.sh
+      # A senha do repositório só abre no cluster do laboratório, então este cluster cria a dele.
       - name: Instala o ambiente
         run: |
-          k8s/create-secret.sh "$ENVIRONMENT"
+          k8s/seal-password.sh "$ENVIRONMENT"
           kubectl apply --kustomize "k8s/overlays/$ENVIRONMENT"
       - name: Testa pelo ingress
         run: k8s/smoke-test.sh "$ENVIRONMENT"
