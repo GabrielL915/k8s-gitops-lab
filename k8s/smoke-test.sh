@@ -25,8 +25,9 @@ request() {
   curl --silent --show-error --resolve "$host:8080:127.0.0.1" "$@"
 }
 
+# O ingress leva alguns segundos para achar pods novos, do front e da API.
 deadline=$((SECONDS + 60))
-until request --fail --output /dev/null "$url/api/links" 2>/dev/null; do
+until request --fail --fail-early --output /dev/null --output /dev/null "$url/" "$url/api/links" 2>/dev/null; do
   ((SECONDS < deadline)) || fail "$url não respondeu em 60 segundos"
   sleep 1
 done

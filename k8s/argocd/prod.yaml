@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: prod
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/GabrielL915/k8s-gitops-lab.git
+    targetRevision: main
+    path: k8s/overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: prod
+  syncPolicy:
+    automated:
+      # Apaga do cluster o que sair do Git.
+      prune: true
+      # Desfaz o que for mudado direto no cluster.
+      selfHeal: true
