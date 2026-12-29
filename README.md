@@ -111,7 +111,7 @@ kubectl get applications --namespace argocd
 
 A partir daí:
 
-- **Mudou no Git:** o cluster muda em até três minutos, sem `kubectl apply`.
+- **Mudou no Git:** o cluster muda em alguns minutos, sem `kubectl apply`.
 - **Mudou direto no cluster:** o Argo CD desfaz.
 - **Saiu do Git:** o Argo CD apaga do cluster.
 
@@ -123,6 +123,27 @@ A tela fica em http://argocd.localhost:8080, com o usuário `admin`. Para ver a 
 kubectl get secret argocd-initial-admin-secret --namespace argocd \
   --output jsonpath='{.data.password}' | base64 --decode; echo
 ```
+
+### Levar uma versão nova até prod
+
+Depois do merge de uma mudança em `backend` ou `frontend`, não é preciso fazer nada para ela chegar em `staging`:
+
+1. O CI testa e publica a imagem.
+2. O CI grava a tag dela em `k8s/overlays/staging`, com um commit direto na `main`.
+3. O Argo CD vê o commit e troca os pods.
+
+Para `prod`, confira `staging` e abra um PR com as mesmas tags:
+
+```bash
+git switch main && git pull
+git switch --create promove-prod
+k8s/promote.sh
+git commit --all --message "deploy(prod): promove o que está em staging"
+git push --set-upstream origin promove-prod
+gh pr create --fill
+```
+
+O merge desse PR é o que muda `prod`. Para voltar atrás, reverta o PR.
 
 ### Ver o autoscaling
 
