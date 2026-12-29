@@ -78,6 +78,12 @@ echo "ok: criou o link $short_path"
 expect "link curto redireciona" "302 $target" \
   "$(curl --silent --show-error --output /dev/null --write-out '%{http_code} %{redirect_url}' "$url$short_path")"
 
+# Os testes do Spring ligam as métricas à parte; aqui elas vêm da configuração de verdade.
+metrics=$(curl --fail --silent --show-error "$url/actuator/prometheus")
+grep --quiet '^http_server_requests_seconds_bucket{.*uri="/r/{code}"' <<<"$metrics" ||
+  fail "as métricas não contam o acesso ao link curto"
+echo "ok: as métricas contam o acesso ao link curto"
+
 # 75% de 512 MiB. Sem a opção no Dockerfile, o Java usaria 25%.
 expect "heap acompanha o limite de memória" 384M \
   "$(docker logs "$app" 2>&1 | sed -n 's/.*Heap Max Capacity: //p')"

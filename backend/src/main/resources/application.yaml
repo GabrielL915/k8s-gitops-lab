@@ -6,3 +6,13 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  metrics:
+    distribution:
+      # Faixas de tempo de resposta. Com elas o Prometheus calcula os percentis somando todos os pods.
+      slo:
+        http.server.requests: 25ms,50ms,100ms,250ms,500ms,1s,2500ms
