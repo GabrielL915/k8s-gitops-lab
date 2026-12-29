@@ -86,7 +86,7 @@ O último comando espera tudo subir, cria um link e confere se ele redireciona. 
 
 O ingress manda `/api` e `/r` para o backend e o resto para o front.
 
-Para `prod`, troque o nome nos três últimos comandos. O primeiro instala o Sealed Secrets e só precisa rodar uma vez por cluster.
+Para `prod`, troque o nome nos três últimos comandos. O primeiro instala o Sealed Secrets e o Argo CD, e só precisa rodar uma vez por cluster.
 
 ### A senha do banco
 
@@ -99,6 +99,30 @@ Cada cluster tem a própria chave. Se você recriar o cluster, ou clonar este re
 ### Os dados
 
 Apagar o pod do Postgres não apaga os dados, porque eles ficam em um volume. Apagar o namespace ou o cluster apaga tudo. O volume fica no disco de um nó do k3d: se esse nó cair, o Postgres espera ele voltar.
+
+### Deixar o Argo CD cuidar
+
+O Argo CD compara o cluster com a `main` deste repositório e deixa os dois iguais. Para ligar os dois ambientes:
+
+```bash
+kubectl apply --filename k8s/argocd
+kubectl get applications --namespace argocd
+```
+
+A partir daí:
+
+- **Mudou no Git:** o cluster muda em até três minutos, sem `kubectl apply`.
+- **Mudou direto no cluster:** o Argo CD desfaz.
+- **Saiu do Git:** o Argo CD apaga do cluster.
+
+Ele lê o GitHub, não a sua pasta. Se você clonou o repositório, faça um fork, troque o `repoURL` nos arquivos de `k8s/argocd` e envie a sua senha criptografada para a `main` antes de ligar.
+
+A tela fica em http://argocd.localhost:8080, com o usuário `admin`. Para ver a senha:
+
+```bash
+kubectl get secret argocd-initial-admin-secret --namespace argocd \
+  --output jsonpath='{.data.password}' | base64 --decode; echo
+```
 
 ### Ver o autoscaling
 
