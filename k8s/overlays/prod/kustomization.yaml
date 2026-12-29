@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: prod
 resources:
   - namespace.yaml
+  - postgres-password.yaml
   - ../../base
   - disruption.yaml
 # Cada tag é o commit que gerou a imagem. O front e a API mudam em commits diferentes.
