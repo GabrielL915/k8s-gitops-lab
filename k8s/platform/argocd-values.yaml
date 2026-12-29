@@ -26,6 +26,10 @@ repoServer:
     requests: {cpu: 10m, memory: 64Mi}
     limits: {memory: 256Mi}
 redis:
+  image:
+    # O registro padrão do chart (Amazon) recusa downloads anônimos em excesso,
+    # e isso derrubava o CI. É a mesma imagem, vinda do Docker Hub.
+    repository: docker.io/library/redis
   resources:
     requests: {cpu: 10m, memory: 16Mi}
     limits: {memory: 64Mi}
