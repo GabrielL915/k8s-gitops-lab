@@ -45,3 +45,24 @@ jobs:
         run: |
           echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker push "$IMAGE"
+
+  staging:
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      COMPONENT: ${{ inputs.component }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # O script compara commits para não voltar a uma versão antiga.
+          fetch-depth: 0
+      # O push com o token do CI não dispara outros workflows, então não há risco de laço.
+      - name: Grava a tag nova de staging na main
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          k8s/deploy-staging.sh "$COMPONENT" "$GITHUB_SHA"

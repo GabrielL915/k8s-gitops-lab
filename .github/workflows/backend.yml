@@ -40,7 +40,8 @@ jobs:
   image:
     needs: verify
     permissions:
-      contents: read
+      # Para gravar a tag de staging na main. Só o último job do image.yml usa.
+      contents: write
       packages: write
     uses: ./.github/workflows/image.yml
     with:
