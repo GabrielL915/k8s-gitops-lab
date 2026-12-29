@@ -14,7 +14,8 @@ overlay=$(dirname "$0")/overlays/$environment
 password=$(kubectl get secret postgres --namespace "$environment" --ignore-not-found \
   --output jsonpath='{.data.password}')
 if [[ -z $password ]]; then
-  password=$(openssl rand -hex 24 | base64 --wrap 0)
+  # Sem quebra de linha no fim: o Postgres a ignoraria e a API não.
+  password=$(openssl rand -hex 24 | tr -d '\n' | base64 --wrap 0)
 fi
 
 sealed=$overlay/postgres-password.yaml
