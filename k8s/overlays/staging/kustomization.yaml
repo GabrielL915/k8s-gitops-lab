@@ -10,7 +10,7 @@ images:
   - name: ghcr.io/gabriell915/k8s-gitops-lab/backend
     newTag: 31d24227871c119c66ebbc44cb4d9e2b432d50c9
   - name: ghcr.io/gabriell915/k8s-gitops-lab/frontend
-    newTag: e94902621c12826fa554d88740f932ef7422fd32
+    newTag: ea951c038724913f9e6d688ec0d6d1da4a908a70
 patches:
   - target:
       kind: Ingress
